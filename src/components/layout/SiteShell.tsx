@@ -13,7 +13,7 @@ export default function SiteShell({ children }: { children: React.ReactNode }) {
   const embedded = useEmbedded();
   const footer = !embedded && pathname !== '/planner';
   return (
-    <div className={cn('grid min-h-screen grid-rows-[auto_1fr_auto] bg-slate-50 font-sans text-navy-950', embedded && 'min-h-0')}>
+    <div className={cn('grid min-h-screen grid-rows-[auto_1fr_auto] bg-background font-sans text-navy-950', embedded && 'min-h-0')}>
       <Nav />
       <main className="min-w-0">{children}</main>
       {footer && <Footer />}

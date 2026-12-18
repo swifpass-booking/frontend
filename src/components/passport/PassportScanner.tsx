@@ -1,5 +1,6 @@
 'use client';
 
+import { Button } from '@/components/ui/button';
 import { useEffect, useRef, useState } from 'react';
 import { createWorker, PSM, type Worker } from 'tesseract.js';
 import { parsePassportText, type ScanResult } from '@/lib/passport';
@@ -111,7 +112,7 @@ export default function PassportScanner({ onResult, onClose }: PassportScannerPr
     <div className="fixed inset-0 z-50 grid place-items-center bg-navy-950/70 p-4">
       <div className="w-full max-w-lg rounded-2xl bg-white p-5 shadow-card">
         <div className="mb-3 flex items-center justify-between">
-          <h3 className="text-base font-extrabold text-navy-950">Scan passport</h3>
+          <h3 className="text-lg font-medium tracking-tight text-navy-950">Scan passport</h3>
           <button onClick={onClose} className="text-sm font-semibold text-slate-500 hover:text-navy-950">
             Close
           </button>
@@ -129,14 +130,14 @@ export default function PassportScanner({ onResult, onClose }: PassportScannerPr
         </p>
 
         <div className="mt-4 flex gap-3">
-          <button
+          <Button
             disabled={!cameraReady || busy}
             onClick={captureFrame}
-            className="flex-1 rounded-xl bg-brand-blue py-2.5 text-sm font-bold text-white enabled:hover:bg-blue-700 disabled:opacity-40"
+            className="flex-1"
           >
             {busy ? 'Reading…' : 'Capture'}
-          </button>
-          <label className="flex-1 cursor-pointer rounded-xl border border-slate-200 py-2.5 text-center text-sm font-bold text-navy-950 hover:border-slate-300">
+          </Button>
+          <label className="flex-1 cursor-pointer rounded-full border border-slate-200 py-2.5 text-center text-sm font-bold text-navy-950 hover:border-slate-300">
             Upload photo
             <input
               type="file"

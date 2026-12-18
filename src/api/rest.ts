@@ -93,11 +93,12 @@ interface CreateBookingResponse {
 }
 
 /** Pass the same `idempotencyKey` when retrying so a repeat tap never books twice. */
-export const createBooking = (payload: CreateBookingPayload, token: string | null, idempotencyKey?: string) =>
+export const createBooking = (payload: CreateBookingPayload, token: string | null, idempotencyKey?: string, guestKey?: string) =>
   request<CreateBookingResponse>('/bookings', {
     method: 'POST',
     body: payload,
     token,
+    guestKey, // so seats this chat is holding count as the buyer's own
     headers: idempotencyKey ? { 'Idempotency-Key': idempotencyKey } : undefined,
   });
 
@@ -144,6 +145,7 @@ interface RawOffer {
   mode: Offer['mode'];
   provider: Offer['provider'];
   title: string;
+  titleNe?: string | null;
   origin: Place | null;
   destination: Place | null;
   venue: Place | null;
@@ -165,6 +167,7 @@ export function toOffer(raw: RawOffer): Offer {
     occurrenceId: raw.occurrenceId,
     mode: raw.mode,
     title: raw.title,
+    titleNe: raw.titleNe,
     code: null,
     provider: raw.provider,
     origin: raw.origin,
@@ -233,6 +236,37 @@ export async function searchOffersApi(c: SearchCriteria): Promise<Offer[]> {
   return res.offers.map(toOffer);
 }
 
+export interface MarketItem {
+  title: string;
+  detail: string;
+  priceRupees: number | null;
+  priceMaxRupees?: number | null;
+  url?: string;
+}
+export interface MarketPrices { items: MarketItem[]; asOf: string | null }
+
+const SOURCE_LABEL: Record<string, string> = { sasto: 'via Sasto Tickets', yeti: 'Yeti Airlines site', shree: 'Shree Airlines site', google_flights: 'Google Flights', bussewa: 'via BusSewa', '12go': 'via 12Go', booking_com: 'Booking.com', bandsintown: 'Bandsintown' };
+
+const MARKET_KIND: Partial<Record<SearchCriteria['mode'], string>> = { air: 'flights', bus: 'buses', hotel: 'stays', resort: 'stays', event: 'events' };
+
+/** Reference prices other sites show (GET /v1/market/*). Not bookable; null when this mode has no scraped data. */
+export async function fetchMarket(c: SearchCriteria): Promise<MarketPrices | null> {
+  const kind = MARKET_KIND[c.mode];
+  if (!kind) return null;
+  const q = new URLSearchParams(isVenueMode(c.mode) ? { city: c.city || '' } : { origin: c.from || '', destination: c.to || '' });
+  if (c.date) q.set('date', c.date);
+  for (const [k, v] of [...q]) if (!v) q.delete(k);
+  const res = await request<{ asOf: string | null; items: Record<string, any>[] }>(`/market/${kind}?${q}`);
+  const items = res.items.map((i): MarketItem => ({
+    title: i.airline ?? i.operator ?? i.name,
+    detail: [i.departs && i.arrives ? `${i.departs} → ${i.arrives}` : i.startsAt?.slice(0, 10), i.busType ?? i.stops, i.venue, i.rating != null ? `★ ${i.rating}` : null, SOURCE_LABEL[i.source] ?? null].filter(Boolean).join(' · '),
+    priceRupees: i.priceRupees ?? null,
+    priceMaxRupees: i.priceMaxRupees,
+    url: i.url,
+  }));
+  return { items, asOf: res.asOf };
+}
+
 /** Hold seats (or a headcount) on an offer and put them in a fresh cart. Needs a signed-in traveller. */
 export async function holdInCart(offer: Offer, qty: number, seats: SeatPick[], token: string | null, guestKey: string | null): Promise<string> {
   const zone = seats.length
@@ -253,8 +287,8 @@ export async function holdInCart(offer: Offer, qty: number, seats: SeatPick[], t
 }
 
 /** Cities that have scheduled trips/events for a mode — fills the search form's pickers. */
-export const fetchCities = (mode: Offer['mode']) =>
-  request<{ cities: string[] }>(`/places?mode=${encodeURIComponent(mode)}`).then((r) => r.cities);
+export const fetchCities = (mode: Offer['mode'], international = false) =>
+  request<{ cities: string[] }>(`/places?mode=${encodeURIComponent(mode)}${international ? '&scope=international' : ''}`).then((r) => r.cities);
 
 /** Upcoming offers for the home page highlights, straight from the database. */
 export const fetchFeatured = () => request<{ offers: RawOffer[] }>('/featured').then((r) => r.offers.map(toOffer));
@@ -282,6 +316,25 @@ export interface Tracking {
 }
 
 export const getTracking = (occurrenceId: string) => request<Tracking>(`/occurrences/${encodeURIComponent(occurrenceId)}/tracking`);
+
+export interface TripAlert { type: 'delay' | 'weather'; severity: 'info' | 'warning'; message: string; messageNe: string }
+export interface TripStatus {
+  occurrenceId: string;
+  status: Tracking['status'];
+  etaMinutes: number | null;
+  /** Minutes behind the timetable. Only known from a real GPS fix; null for an estimate. */
+  delayMinutes: number | null;
+  positionSource: 'gps' | 'simulated';
+  weather: { level: 'ok' | 'caution' | 'high' | 'unknown'; reasons: string[]; source: string; available: boolean };
+  alerts: TripAlert[];
+}
+export interface LiveFlight { icao24: string; callsign: string | null; lat: number; lng: number; altitudeM: number | null; speedKmh: number | null; heading: number | null; onGround: boolean }
+
+export const getLiveFlights = () => request<{ flights: LiveFlight[]; available: boolean; stale: boolean }>('/live/flights');
+export const getMyAlerts = (token: string | null) => request<{ alerts: (TripStatus & { bookingId: string; reference: string; title: string })[] }>('/live/alerts', { token });
+/** Operator staff push the vehicle's real GPS fix; the live map then switches from "estimated" to "Live GPS". */
+export const pushPosition = (occurrenceId: string, fix: { lat: number; lng: number; speedKmh?: number | null; heading?: number | null }, token: string | null) =>
+  request<Tracking>(`/occurrences/${encodeURIComponent(occurrenceId)}/tracking`, { method: 'POST', body: fix, token });
 
 export type StripeSimOutcome = string;
 /** Dev only: end a simulated Stripe session a given way. Resolves with where to go next; declines reject with Stripe's message. */

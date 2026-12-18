@@ -6,29 +6,29 @@
 
 /* Brand palette + shadcn tokens. shadcn components read the semantic tokens (primary, ring, ...). */
 :root {
-  --radius: 0.75rem;
-  --background: #f8fafc;
-  --foreground: #0a1730;
+  --radius: 1rem;
+  --background: #ffffff;
+  --foreground: #061a44;
   --card: #ffffff;
-  --card-foreground: #0a1730;
+  --card-foreground: #061a44;
   --popover: #ffffff;
-  --popover-foreground: #0a1730;
-  --primary: #0a1730;
+  --popover-foreground: #061a44;
+  --primary: #0857d8;
   --primary-foreground: #ffffff;
-  --secondary: #f1f5f9;
-  --secondary-foreground: #0a1730;
-  --muted: #f1f5f9;
+  --secondary: #eaf2ff;
+  --secondary-foreground: #061a44;
+  --muted: #eaf2ff;
   --muted-foreground: #64748b;
-  --accent: #eff4ff;
-  --accent-foreground: #0b63e5;
+  --accent: #e3efff;
+  --accent-foreground: #0857d8;
   --destructive: #dc2626;
-  --border: #e2e8f0;
-  --input: #e2e8f0;
-  --ring: #0b63e5;
+  --border: #dbe7f8;
+  --input: #dbe7f8;
+  --ring: #0857d8;
 }
 
 @theme inline {
-  --font-sans: var(--font-inter), system-ui, sans-serif;
+  --font-sans: var(--font-satoshi), var(--font-devanagari), system-ui, sans-serif;
 
   --color-background: var(--background);
   --color-foreground: var(--foreground);
@@ -49,24 +49,47 @@
   --color-input: var(--input);
   --color-ring: var(--ring);
 
-  --radius-sm: calc(var(--radius) - 4px);
-  --radius-md: calc(var(--radius) - 2px);
-  --radius-lg: var(--radius);
-  --radius-xl: calc(var(--radius) + 4px);
+  /* Radius: sm/md small boxes, lg menus, xl tiles and notices (12px), 2xl/3xl cards and panels. Controls (buttons, inputs, chips) are rounded-full. */
+  --radius-sm: 0.5rem;
+  --radius-md: 0.75rem;
+  --radius-lg: 0.75rem;
+  --radius-xl: 0.75rem;
+  --radius-2xl: 1rem;
+  --radius-3xl: 1rem;
 
-  --color-navy-100: #dce3f0;
-  --color-navy-700: #1d3a6b;
-  --color-navy-800: #152c54;
-  --color-navy-900: #0f1f3d;
-  --color-navy-950: #0a1730;
-  --color-brand-blue: #0b63e5;
+  /* Type: headings are medium and tight; nothing is heavier than bold. */
+  --font-weight-extrabold: 700;
+
+  /* Frosted glass, only for surfaces that sit on a photo (it vanishes on white). */
+  --color-glass: rgb(255 255 255 / 0.2);
+  --color-glass-border: rgb(255 255 255 / 0.2);
+
+  /* Neutrals tinted toward the logo blue: every slate-* class in the app follows. */
+  --color-slate-50: #f6f9fe;
+  --color-slate-100: #edf3fc;
+  --color-slate-200: #dbe7f8;
+  --color-slate-300: #c2d3ee;
+  --color-slate-400: #8a9bbd;
+  --color-slate-500: #5d7096;
+  --color-slate-600: #455679;
+  --color-slate-700: #324263;
+  --color-slate-800: #1c2a4a;
+  --color-slate-900: #0c1a38;
+
+  --color-navy-100: #dbe9ff;
+  --color-navy-700: #0c3f9e;
+  --color-navy-800: #0a2f76;
+  --color-navy-900: #08245c;
+  --color-navy-950: #061a44;
+  --color-brand-blue: #0857d8;
   --color-brand-amber: #f5a623;
 
-  --shadow-card: 0 1px 2px rgba(15, 31, 61, 0.06), 0 1px 3px rgba(15, 31, 61, 0.08);
-  --shadow-popover: 0 12px 32px rgba(15, 31, 61, 0.18);
+  --shadow-card: 0 1px 2px rgba(8, 36, 92, 0.06), 0 1px 3px rgba(8, 36, 92, 0.08);
+  --shadow-popover: 0 12px 32px rgba(8, 36, 92, 0.18);
 }
 
 @layer base {
+  @media (prefers-reduced-motion: no-preference) { html { scroll-behavior: smooth; } }
   * { @apply border-border outline-ring/50; }
   body { @apply bg-background font-sans text-foreground; }
 }
@@ -88,5 +111,5 @@
 
 /* Legacy input look still used by the admin and gate consoles. */
 @utility field-input {
-  @apply w-full rounded-lg border border-slate-200 bg-slate-50 px-3 py-2.5 text-sm font-medium text-navy-950 outline-none transition focus:border-brand-blue focus:bg-white focus:ring-2 focus:ring-brand-blue/20;
+  @apply h-10 w-full rounded-xl border border-slate-200 bg-slate-50 px-4 text-sm font-medium text-navy-950 outline-none transition focus:border-brand-blue focus:bg-white focus:ring-2 focus:ring-brand-blue/20;
 }

@@ -8,7 +8,7 @@ const youIcon = L.divIcon({
   className: '',
   iconSize: [18, 18],
   iconAnchor: [9, 9],
-  html: '<span style="display:block;width:18px;height:18px;border-radius:50%;background:#0b63e5;border:3px solid #fff;box-shadow:0 0 0 8px rgba(11,99,229,.22),0 1px 4px rgba(0,0,0,.4)"></span>',
+  html: '<span style="display:block;width:18px;height:18px;border-radius:50%;background:#0857d8;border:3px solid #fff;box-shadow:0 0 0 8px rgba(8,87,216,.22),0 1px 4px rgba(0,0,0,.4)"></span>',
 });
 
 /** "Where am I": the traveller's position on an OpenStreetMap map. */
@@ -22,7 +22,7 @@ export default function MyLocation({ onClose }: { onClose: () => void }) {
     L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 18, attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>' }).addTo(m);
     locate(
       (p, acc) => {
-        L.circle(p, { radius: acc, color: '#0b63e5', weight: 1, fillOpacity: 0.08 }).addTo(m);
+        L.circle(p, { radius: acc, color: '#0857d8', weight: 1, fillOpacity: 0.08 }).addTo(m);
         L.marker(p, { icon: youIcon }).addTo(m).bindTooltip('You are here', { permanent: true, direction: 'top', offset: [0, -10] });
         m.setView(p, 14);
         setStatus(`${p[0].toFixed(4)}, ${p[1].toFixed(4)} · accurate to about ${Math.round(acc)} m`);

@@ -22,7 +22,7 @@ export function Orb({ phase, size }: { phase: VoicePhase; size: number }) {
     return () => cancelAnimationFrame(raf);
   }, [phase, levelRef]);
 
-  const glow = phase === 'listening' ? 'rgba(99,102,241,0.55)' : phase === 'speaking' ? 'rgba(56,189,248,0.55)' : 'rgba(99,102,241,0.3)';
+  const glow = phase === 'listening' ? 'rgba(8,136,248,0.55)' : phase === 'speaking' ? 'rgba(56,189,248,0.55)' : 'rgba(8,136,248,0.3)';
   return (
     <div className="relative grid place-items-center" style={{ width: size, height: size }}>
       <div
@@ -31,9 +31,8 @@ export function Orb({ phase, size }: { phase: VoicePhase; size: number }) {
         style={{
           width: size,
           height: size,
-          background: 'radial-gradient(circle at 50% 78%, #f1f5ff 0%, #a5b4fc 28%, #5b5df5 62%, #3b2fd9 100%)',
+          background: 'radial-gradient(circle at 50% 78%, #f0f9ff 0%, #68c8f8 28%, #0888f8 62%, #0848d8 100%)',
           boxShadow: `0 0 ${size * 0.5}px ${glow}`,
-          opacity: phase === 'idle' ? 0.55 : 1,
         }}
       />
       {(phase === 'thinking' || phase === 'transcribing') && (

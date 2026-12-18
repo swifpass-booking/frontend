@@ -51,7 +51,7 @@ export default function PaymentReturnView({ provider }: { provider: Provider }) 
   if (paidRef) {
     return (
       <EmptyState title="Payment confirmed" action={<Button variant="brand" onClick={() => router.push('/tickets')}>Open My tickets</Button>}>
-        Your reference is <span className="font-mono font-bold">{paidRef}</span>. Your tickets are in My tickets.
+        Your reference is <span className="font-mono font-bold">{paidRef}</span>. Keep it: sign in, then open My tickets to see your tickets.
       </EmptyState>
     );
   }

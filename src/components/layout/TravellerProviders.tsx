@@ -2,6 +2,7 @@
 
 import { RoleGate } from '@/components/auth/RoleGate';
 import { TripProvider, useTrip } from '@/context/TripContext';
+import { LangProvider } from '@/context/LangContext';
 import { VoiceProvider } from '@/context/VoiceContext';
 import { useAuth } from '@/context/AuthContext';
 import SiteShell from './SiteShell';
@@ -17,11 +18,13 @@ function VoiceBridge({ children }: { children: React.ReactNode }) {
 export default function TravellerProviders({ children }: { children: React.ReactNode }) {
   return (
     <RoleGate>
-      <TripProvider>
-        <VoiceBridge>
-          <SiteShell>{children}</SiteShell>
-        </VoiceBridge>
-      </TripProvider>
+      <LangProvider>
+        <TripProvider>
+          <VoiceBridge>
+            <SiteShell>{children}</SiteShell>
+          </VoiceBridge>
+        </TripProvider>
+      </LangProvider>
     </RoleGate>
   );
 }

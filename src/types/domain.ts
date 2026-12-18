@@ -40,8 +40,10 @@ export interface Offer {
   occurrenceId: string;
   mode: TravelMode;
   title: string;
+  /** Devanagari title, when the catalog has one (events). */
+  titleNe?: string | null;
   code: string | null;
-  provider: { id: string; displayName: string; isSelfServe: boolean };
+  provider: { id: string; displayName: string; displayNameNe?: string | null; isSelfServe: boolean };
   origin: Place | null;
   destination: Place | null;
   venue: Place | null;
@@ -96,6 +98,8 @@ export interface SearchCriteria {
   city?: string;
   date: string;
   passengers: number;
+  /** Flights only: show just the routes that cross a border (the home page's International pill). */
+  international?: boolean;
   /** Set by the AI planner: show only these offers, in this order. */
   offerIds?: string[];
 }
@@ -134,5 +138,3 @@ export interface BookingDraft {
   reference?: string;
   tickets?: Ticket[];
 }
-
-export type Page = 'home' | 'results' | 'checkout' | 'confirmation' | 'tickets' | 'planner' | 'ops' | 'admin';

@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 import L from 'leaflet';
-import { getTracking, type Tracking } from '@/api/rest';
+import { getLiveFlights, getTracking, type LiveFlight, type Tracking, type TripStatus } from '@/api/rest';
 import { locate } from '@/lib/geolocate';
 
 const POLL_MS = 5000;
@@ -20,7 +20,7 @@ const vehicleIcon = (heading: number | null) =>
     className: '',
     iconSize: [34, 34],
     iconAnchor: [17, 17],
-    html: `<span style="display:grid;place-items:center;width:34px;height:34px;border-radius:50%;background:#0b63e5;border:3px solid #fff;box-shadow:0 0 0 6px rgba(11,99,229,.25),0 2px 6px rgba(0,0,0,.4)">
+    html: `<span style="display:grid;place-items:center;width:34px;height:34px;border-radius:50%;background:#0857d8;border:3px solid #fff;box-shadow:0 0 0 6px rgba(8,87,216,.25),0 2px 6px rgba(0,0,0,.4)">
       <svg width="16" height="16" viewBox="0 0 24 24" fill="#fff" style="transform:rotate(${heading ?? 0}deg)"><path d="M12 2l7 18-7-4-7 4z"/></svg></span>`,
   });
 
@@ -51,6 +51,10 @@ export default function LiveMap({ occurrenceId, height = 320, onClose }: LiveMap
   const [data, setData] = useState<Tracking | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [meNote, setMeNote] = useState('');
+  const [status, setStatus] = useState<TripStatus | null>(null);
+  const [showFlights, setShowFlights] = useState(false);
+  const [flightCount, setFlightCount] = useState<number | null>(null);
+  const flightLayer = useRef<L.LayerGroup | null>(null);
   const meMarker = useRef<L.Marker | null>(null);
 
   /** Drops a "you" dot on this map and widens the view to hold both you and the vehicle. */
@@ -103,6 +107,44 @@ export default function LiveMap({ occurrenceId, height = 320, onClose }: LiveMap
     };
   }, [occurrenceId]);
 
+  // Push updates: the server sends a status frame (delay, weather, alerts) whenever it changes; the browser reconnects by itself.
+  useEffect(() => {
+    const es = new EventSource(`/v1/occurrences/${encodeURIComponent(occurrenceId)}/stream`);
+    es.addEventListener('status', (e) => setStatus(JSON.parse((e as MessageEvent).data)));
+    es.addEventListener('end', () => es.close());
+    return () => es.close();
+  }, [occurrenceId]);
+
+  // Real aircraft over Nepal (ADS-B), refreshed while the toggle is on.
+  useEffect(() => {
+    const m = map.current;
+    if (!m || !showFlights) {
+      flightLayer.current?.remove();
+      flightLayer.current = null;
+      return;
+    }
+    const group = (flightLayer.current = L.layerGroup().addTo(m));
+    let cancelled = false;
+    const load = () =>
+      getLiveFlights()
+        .then((r) => {
+          if (cancelled) return;
+          group.clearLayers();
+          setFlightCount(r.available ? r.flights.length : null);
+          r.flights.filter((f: LiveFlight) => !f.onGround).forEach((f) =>
+            L.marker([f.lat, f.lng], { icon: dot('#f59e0b', 10) }).bindTooltip(`${f.callsign ?? f.icao24}${f.altitudeM ? ` · ${Math.round(f.altitudeM)} m` : ''}${f.speedKmh ? ` · ${f.speedKmh} km/h` : ''}`).addTo(group),
+          );
+        })
+        .catch(() => !cancelled && setFlightCount(null));
+    load();
+    const id = window.setInterval(load, 20000);
+    return () => {
+      cancelled = true;
+      window.clearInterval(id);
+      group.remove();
+    };
+  }, [showFlights]);
+
   useEffect(() => {
     const m = map.current;
     if (!m || !data) return;
@@ -123,7 +165,7 @@ export default function LiveMap({ occurrenceId, height = 320, onClose }: LiveMap
     const done: L.LatLngTuple[] = [...data.route.slice(0, idx + 1), p];
     const todo: L.LatLngTuple[] = [p, ...data.route.slice(idx + 1)];
     layers.current.todo = L.polyline(todo, { color: '#94a3b8', weight: 4, dashArray: data.routeSource === 'road' ? undefined : '8 8' }).addTo(m);
-    layers.current.done = L.polyline(done, { color: '#0b63e5', weight: 5 }).addTo(m);
+    layers.current.done = L.polyline(done, { color: '#0857d8', weight: 5 }).addTo(m);
     if (layers.current.vehicle) {
       layers.current.vehicle.setLatLng(p).setIcon(vehicleIcon(data.position.heading));
     } else {
@@ -140,6 +182,9 @@ export default function LiveMap({ occurrenceId, height = 320, onClose }: LiveMap
             {data ? `${STATUS_LABEL[data.status]} · ${Math.round(data.progress * 100)}% of ${data.totalKm} km${data.routeSource === 'road' ? ' by road' : ''}` : error ?? 'Locating…'}
           </p>
         </div>
+        <button onClick={() => setShowFlights((v) => !v)} aria-pressed={showFlights} className={`shrink-0 rounded-full border px-3 py-1 text-xs font-semibold ${showFlights ? 'border-amber-300 bg-amber-50 text-amber-700' : 'border-slate-200 text-navy-950 hover:bg-slate-50'}`}>
+          {showFlights ? `Live aircraft${flightCount != null ? ` (${flightCount})` : ''}` : 'Live aircraft'}
+        </button>
         <button onClick={showMe} className="shrink-0 rounded-full border border-slate-200 px-3 py-1 text-xs font-semibold text-navy-950 hover:bg-slate-50">
           Show me
         </button>
@@ -150,6 +195,9 @@ export default function LiveMap({ occurrenceId, height = 320, onClose }: LiveMap
         )}
       </div>
 
+      {status?.alerts.map((a) => (
+        <p key={a.type} role="alert" className={`px-4 pb-2 text-xs font-semibold ${a.severity === 'warning' ? 'text-red-600' : 'text-amber-700'}`}>{a.message}</p>
+      ))}
       {meNote && <p className="px-4 pb-2 text-xs font-semibold text-amber-700">{meNote}</p>}
       <div ref={el} style={{ height }} className="relative z-0 w-full bg-slate-100" />
 
@@ -159,6 +207,11 @@ export default function LiveMap({ occurrenceId, height = 320, onClose }: LiveMap
             {data.status === 'arrived' ? 'Arrived' : `Arrives in ${eta(data.etaMinutes)}`}
             {data.position.speedKmh ? ` · ${Math.round(data.position.speedKmh)} km/h` : ''}
           </span>
+          {status && status.weather.level !== 'unknown' && (
+            <span title={status.weather.reasons.join('; ') || 'Open-Meteo live weather'} className={`rounded-full px-2 py-0.5 font-bold ${status.weather.level === 'ok' ? 'bg-emerald-50 text-emerald-700' : status.weather.level === 'caution' ? 'bg-amber-50 text-amber-700' : 'bg-red-50 text-red-700'}`}>
+              Weather: {status.weather.level === 'ok' ? 'clear' : status.weather.level}
+            </span>
+          )}
           <span
             className={`rounded-full px-2 py-0.5 font-bold ${data.position.source === 'gps' ? 'bg-emerald-50 text-emerald-700' : 'bg-amber-50 text-amber-700'}`}
             title={data.position.source === 'gps' ? 'Reported by the vehicle tracker' : 'No GPS fix from the operator — position estimated from the timetable'}

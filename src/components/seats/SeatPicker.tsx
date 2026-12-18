@@ -1,5 +1,6 @@
 'use client';
 
+import { Button } from '@/components/ui/button';
 import { useEffect, useMemo, useState } from 'react';
 import { getSeatMap } from '@/api/rest';
 import { formatMoney } from '@/lib/format';
@@ -66,11 +67,27 @@ export default function SeatPicker({ offer, passengers, initial, onConfirm, onCl
 
   useEffect(() => {
     let cancelled = false;
-    getSeatMap(offer.occurrenceId)
-      .then((m) => !cancelled && setMap(m))
-      .catch((e: Error) => !cancelled && setError(e.message || 'Could not load the seat map.'));
+    let loaded = false;
+    const load = () =>
+      getSeatMap(offer.occurrenceId)
+        .then((m) => {
+          if (cancelled) return;
+          loaded = true;
+          setMap(m);
+          // A seat someone else just took must not stay picked.
+          const free = new Set(m.sections.flatMap((s) => s.rows.flatMap((r) => r.seats.filter((x) => x && x.state === 'available').map((x) => x!.label))));
+          setPicked((prev) => (prev.every((l) => free.has(l)) ? prev : prev.filter((l) => free.has(l))));
+        })
+        .catch((e: Error) => !cancelled && !loaded && setError(e.message || 'Could not load the seat map.'));
+    load();
+    // shortcut: polling, not a push channel; upgrade to websockets if the 10s lag matters.
+    const timer = setInterval(load, 10_000);
+    const onFocus = () => document.visibilityState === 'visible' && load();
+    document.addEventListener('visibilitychange', onFocus);
     return () => {
       cancelled = true;
+      clearInterval(timer);
+      document.removeEventListener('visibilitychange', onFocus);
     };
   }, [offer.occurrenceId]);
 
@@ -111,12 +128,12 @@ export default function SeatPicker({ offer, passengers, initial, onConfirm, onCl
       <div className="rounded-xl bg-slate-50 px-4 py-4 text-sm text-slate-600">
         This {offer.mode === 'event' ? 'event is general admission' : 'trip has open seating'} — seats are not
         assigned.
-        <button
+        <Button
           onClick={() => onConfirm([])}
-          className="ml-3 rounded-lg bg-brand-blue px-4 py-2 text-sm font-bold text-white hover:bg-blue-700"
+          className="ml-3"
         >
           Continue
-        </button>
+        </Button>
       </div>
     );
   }
@@ -209,13 +226,13 @@ export default function SeatPicker({ offer, passengers, initial, onConfirm, onCl
               Cancel
             </button>
           )}
-          <button
+          <Button
             disabled={!ready}
             onClick={() => onConfirm(picks)}
-            className="rounded-lg bg-brand-blue px-5 py-2.5 text-sm font-bold text-white transition enabled:hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-40"
+            
           >
             {ready ? 'Continue to checkout' : `Select ${passengers - picks.length} more`}
-          </button>
+          </Button>
         </div>
       </div>
     </div>

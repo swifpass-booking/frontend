@@ -1,13 +1,13 @@
 'use client';
 
 import { useMemo, useRef, useState } from 'react';
+import { NothingHere } from '@/components/shared/NothingHere';
 import { useRouter } from 'next/navigation';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { FormField } from '@/components/shared/FormField';
 import { InlineMessage } from '@/components/shared/InlineMessage';
-import { EmptyState } from '@/components/shared/EmptyState';
 import { PageContainer } from '@/components/shared/PageContainer';
 import { SectionCard } from '@/components/shared/SectionCard';
 import { BackLink } from '@/components/shared/BackLink';
@@ -62,17 +62,17 @@ function CardFields({ card, onChange }: { card: { number: string; expiry: string
 
 export default function CheckoutView() {
   const router = useRouter();
-  const { offer, passengers, seats, zoneId: initialZone, confirm } = useTrip();
+  const { offer, passengers, seats, zoneId: initialZone, buyer, confirm } = useTrip();
   const { user, token } = useAuth();
-  if (!offer) return <EmptyState title="Nothing to check out yet" action={<Button variant="link" onClick={() => router.push('/')}>Back to search</Button>} />;
-  return <Checkout offer={offer} passengers={passengers} seats={seats} initialZone={initialZone} account={user} token={token} onBack={() => router.back()} onConfirm={confirm} />;
+  if (!offer) return <NothingHere title="Nothing to check out yet">Pick a trip and it lands here, ready to pay.</NothingHere>;
+  return <Checkout offer={offer} passengers={passengers} seats={seats} initialZone={initialZone} account={user} token={token} buyer={buyer} onBack={() => router.back()} onConfirm={confirm} />;
 }
 
-function Checkout({ offer, passengers, seats, initialZone, account, token, onBack, onConfirm }: {
-  offer: Offer; passengers: number; seats: ReturnType<typeof useTrip>['seats']; initialZone: string; account: ReturnType<typeof useAuth>['user']; token: string | null;
+function Checkout({ offer, passengers, seats, initialZone, account, token, buyer, onBack, onConfirm }: {
+  offer: Offer; passengers: number; seats: ReturnType<typeof useTrip>['seats']; initialZone: string; account: ReturnType<typeof useAuth>['user']; token: string | null; buyer: ReturnType<typeof useTrip>['buyer'];
   onBack: () => void; onConfirm: ReturnType<typeof useTrip>['confirm'];
 }) {
-  const form = useTravellerForm(passengers, account);
+  const form = useTravellerForm(passengers, account, buyer?.contact);
   const international = isInternationalFlight(offer);
   const [passports, setPassports] = useState<PassportDetails[]>(() => Array.from({ length: passengers }, emptyPassport));
   const [scanning, setScanning] = useState<number | null>(null);
@@ -116,6 +116,7 @@ function Checkout({ offer, passengers, seats, initialZone, account, token, onBac
         { passports: international ? passports : undefined, card: payment === 'card' ? card : undefined, seats: seated ? seats.map((s) => s.label) : undefined, zoneId: zone?.id },
         token,
         idempotencyKey.current,
+        buyer?.guestKey,
       );
       if (booking) onConfirm(booking);
     } catch (err) {
@@ -165,11 +166,11 @@ function Checkout({ offer, passengers, seats, initialZone, account, token, onBac
             <TripSummary offer={offer} className="border-b border-slate-100 pb-4" />
             <div className="flex flex-col gap-2 py-4">
               <PriceRow label={zone ? `${zone.label} × ${passengers}` : `Fare × ${passengers}`} amount={{ amount: subtotal, currency }} />
-              <PriceRow label="Taxes & fees" amount={{ amount: fees, currency }} />
+              <PriceRow label="Service fee" amount={{ amount: fees, currency }} />
             </div>
             <TotalRow amount={total} />
             {error && <InlineMessage tone="error" className="mt-4">{error}</InlineMessage>}
-            <Button variant="brand" size="lg" disabled={!canConfirm || submitting} onClick={handlePay} className="mt-5 w-full rounded-xl">
+            <Button variant="brand" size="lg" disabled={!canConfirm || submitting} onClick={handlePay} className="mt-5 w-full">
               {submitting && <Spinner />}
               {submitting ? 'Confirming…' : `Confirm and pay ${formatMoney(total)}`}
             </Button>

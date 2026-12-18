@@ -1,6 +1,7 @@
 'use client';
 
-import { useState, type FormEvent } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
+import { useRouter } from 'next/navigation';
 import { lookupBooking, myBookings, type BookingRow } from '@/api/rest';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
@@ -11,7 +12,6 @@ import { InlineMessage } from '@/components/shared/InlineMessage';
 import { PageContainer, PageHeading } from '@/components/shared/PageContainer';
 import { TicketHeaderBand } from '@/components/ticket/TicketHeaderBand';
 import { TicketQr } from '@/components/ticket/TicketQr';
-import { useSignIn } from '@/components/auth/AuthDialog';
 import { useAuth } from '@/context/AuthContext';
 import { useAsync } from '@/hooks/useAsync';
 import { formatDate, formatMoney, formatTime } from '@/lib/format';
@@ -45,10 +45,10 @@ function BookingCard({ b }: { b: BookingRow }) {
   );
 }
 
-/** Every ticket the traveller has paid for: their account's bookings, plus any a guest looks up by reference and phone. */
+/** Signed-in only: the account's bookings, plus any looked up by reference and phone (e.g. one booked as a guest). */
 export default function TicketsView() {
   const { user, token, ready } = useAuth();
-  const signIn = useSignIn();
+  const router = useRouter();
   const { data: mine, loading, error } = useAsync(() => myBookings(token), [user?.id, token], !!user);
   const [found, setFound] = useState<BookingRow[]>([]);
   const [reference, setReference] = useState('');
@@ -72,26 +72,29 @@ export default function TicketsView() {
     }
   }
 
-  const rows = [...found, ...(user ? mine ?? [] : []).filter((m) => !found.some((f) => f.reference === m.reference))];
+  useEffect(() => {
+    if (ready && !user) router.replace('/login?next=/tickets');
+  }, [ready, user, router]);
+
+  const rows = [...found, ...(mine ?? []).filter((m) => !found.some((f) => f.reference === m.reference))];
+
+  if (!user) return <PageContainer width="lg"><Skeleton className="h-28" /></PageContainer>; // being sent to sign in
 
   return (
     <PageContainer width="lg">
-      <PageHeading
-        title="My tickets"
-        subtitle={ready && !user && <><Button variant="link" size="sm" onClick={signIn} className="h-auto p-0">Sign in</Button> to see every booking on your account, or find a single booking below.</>}
-      />
+      <PageHeading title="My tickets" subtitle="Your bookings, plus any you find by reference." />
       <Card>
         <form onSubmit={lookup} className="grid gap-3 p-4 sm:grid-cols-[1fr_1fr_auto] sm:items-end">
           <FormField label="Booking reference"><Input value={reference} onChange={(e) => setReference(e.target.value)} placeholder="SWP-ABC123" /></FormField>
           <FormField label="Phone used to book"><Input value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="+9779841000000" /></FormField>
-          <Button variant="brand" disabled={busy || !reference.trim() || !phone.trim()} className="rounded-xl">{busy ? 'Finding…' : 'Find booking'}</Button>
+          <Button variant="brand" disabled={busy || !reference.trim() || !phone.trim()}>{busy ? 'Finding…' : 'Find booking'}</Button>
           {lookupError && <InlineMessage tone="error" className="sm:col-span-3">{lookupError}</InlineMessage>}
         </form>
       </Card>
 
       {loading && <Skeleton className="mt-5 h-28 bg-white shadow-card" />}
       {error && <InlineMessage tone="error" className="mt-5">{error}</InlineMessage>}
-      {!loading && !error && rows.length === 0 && <p className="mt-6 text-center text-sm text-slate-500">{user ? 'No bookings on this account yet.' : 'Your tickets will appear here once you find a booking.'}</p>}
+      {!loading && !error && rows.length === 0 && <p className="mt-6 text-center text-sm text-slate-500">No bookings on this account yet.</p>}
       <div className="mt-5 flex flex-col gap-4">{rows.map((b) => <BookingCard key={b.reference} b={b} />)}</div>
     </PageContainer>
   );

@@ -59,7 +59,7 @@ export default function StripeSimView() {
   return (
     <PageContainer width="md" className="py-10">
       <p className="text-xs font-bold uppercase tracking-wide text-indigo-600">Simulated Stripe Checkout · test mode</p>
-      <h1 className="mt-1 text-xl font-extrabold text-navy-950">How should this payment end?</h1>
+      <h1 className="mt-1 text-2xl font-medium tracking-tight text-navy-950">How should this payment end?</h1>
       <p className="mt-1 break-all font-mono text-xs text-slate-400">{sessionId}</p>
       {message && <InlineMessage tone="error" className="mt-4">{message}</InlineMessage>}
       {OUTCOMES.map((g) => (
@@ -67,7 +67,7 @@ export default function StripeSimView() {
           <h2 className="mb-2 text-xs font-bold uppercase tracking-wide text-slate-400">{g.group}</h2>
           <div className="flex flex-col gap-2">
             {g.items.map((o) => (
-              <Button key={o.key} variant="outline" disabled={!!busy} onClick={() => run(o.key)} className="h-auto flex-col items-start gap-0 rounded-xl px-4 py-3 text-left whitespace-normal">
+              <Button key={o.key} variant="outline" disabled={!!busy} onClick={() => run(o.key)} className="h-auto flex-col items-start gap-0 px-4 py-3 text-left whitespace-normal">
                 <span className="text-sm font-bold text-navy-950">{busy === o.key ? 'Working…' : o.label}</span>
                 {o.hint && <span className="text-xs font-normal text-slate-500">{o.hint}</span>}
               </Button>

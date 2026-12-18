@@ -6,7 +6,7 @@ function NativeSelect({ className, ...props }: React.ComponentProps<'select'>) {
   return (
     <select
       data-slot="native-select"
-      className={cn('h-10 w-full rounded-lg border border-input bg-slate-50 px-3 text-sm font-medium text-foreground outline-none transition focus:border-ring focus:bg-white focus-visible:ring-[3px] focus-visible:ring-ring/20 disabled:opacity-50', className)}
+      className={cn('h-10 w-full rounded-xl border border-input bg-slate-50 px-4 text-sm font-medium text-foreground outline-none transition focus:border-ring focus:bg-white focus-visible:ring-[3px] focus-visible:ring-ring/20 disabled:opacity-50', className)}
       {...props}
     />
   );

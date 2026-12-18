@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import { NothingHere } from '@/components/shared/NothingHere';
 import { useRouter } from 'next/navigation';
 import LiveMap from '@/components/map/LiveMap';
 import { Badge } from '@/components/ui/badge';
@@ -8,7 +9,6 @@ import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { CheckIcon, ModeIcon } from '@/components/icons';
 import { DetailItem } from '@/components/shared/DetailItem';
-import { EmptyState } from '@/components/shared/EmptyState';
 import { PageContainer } from '@/components/shared/PageContainer';
 import { TicketHeaderBand } from '@/components/ticket/TicketHeaderBand';
 import { TicketQr } from '@/components/ticket/TicketQr';
@@ -23,7 +23,7 @@ export default function ConfirmationView() {
   const [tracking, setTracking] = useState(false);
   const done = () => { reset(); router.push('/'); window.scrollTo({ top: 0, behavior: 'instant' }); };
 
-  if (!booking) return <EmptyState title="No booking to show" action={<Button variant="link" onClick={done}>Back to home</Button>} />;
+  if (!booking) return <NothingHere title="No booking to show">A booking appears here right after you pay.</NothingHere>;
 
   const { offer, names, total, tickets } = booking;
   const ref = booking.reference ?? '';
@@ -42,7 +42,7 @@ export default function ConfirmationView() {
     <PageContainer width="lg" className="py-10">
       <div className="mb-8 text-center">
         <span className="mx-auto grid size-14 place-items-center rounded-full bg-emerald-100 text-emerald-600"><CheckIcon className="size-7" width={28} height={28} /></span>
-        <h1 className="mt-4 text-2xl font-extrabold text-navy-950">Booking confirmed</h1>
+        <h1 className="mt-4 text-3xl font-medium tracking-tight text-navy-950">Booking confirmed</h1>
         <p className="mt-1 text-sm text-slate-500">Reference <span className="font-mono font-bold text-navy-950">{ref}</span></p>
       </div>
 

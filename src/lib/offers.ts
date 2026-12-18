@@ -10,6 +10,13 @@ export const MODES: { key: TravelMode; label: string }[] = [
   { key: 'hall', label: 'Event halls' },
 ];
 
+/** The chips on the search form: the modes plus "International", which is a flights search limited to cross-border routes. */
+export const PILLS: { key: TravelMode; label: string; international?: boolean }[] = [
+  MODES[0],
+  { key: 'air', label: 'International', international: true },
+  ...MODES.slice(1),
+];
+
 export const MODE_LABEL: Record<TravelMode, string> = {
   air: 'Flights',
   bus: 'Buses',

@@ -1,5 +1,6 @@
 'use client';
 
+import { Button } from '@/components/ui/button';
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
 import jsQR from 'jsqr';
 import { scanHistory, scanOccurrences, scanRedeem, scanStats } from '@/api/rest';
@@ -247,12 +248,12 @@ export default function GateBoard({ user, token, onBack, onSignIn, backLabel = '
         <p className="mt-2 text-sm text-slate-500">
           {user ? "Your account can't scan tickets." : 'Sign in with an operator or admin account to scan tickets.'}
         </p>
-        <button
+        <Button
           onClick={user ? onBack : onSignIn}
-          className="mt-5 rounded-xl bg-brand-blue px-5 py-2.5 text-sm font-bold text-white hover:bg-blue-700"
+          className="mt-5"
         >
           {user ? backLabel : 'Sign in'}
-        </button>
+        </Button>
       </div>
     );
   }

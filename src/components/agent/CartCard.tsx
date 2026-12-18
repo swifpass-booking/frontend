@@ -1,6 +1,8 @@
 'use client';
 
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { useLang } from '@/context/LangContext';
+import { PriceRow, TotalRow } from '@/components/shared/PriceRows';
 import { getCart, heldSeats, toOffer } from '@/api/rest';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
@@ -11,7 +13,6 @@ import { InlineMessage } from '@/components/shared/InlineMessage';
 import { TripSummary } from '@/components/shared/TripSummary';
 import { AgreeCheckbox } from '@/components/shared/AgreeCheckbox';
 import { Spinner } from '@/components/shared/Spinner';
-import { useSignIn } from '@/components/auth/AuthDialog';
 import { useAuth } from '@/context/AuthContext';
 import { useAsync } from '@/hooks/useAsync';
 import { useTravellerForm } from '@/hooks/useTravellerForm';
@@ -27,7 +28,8 @@ interface CartCardProps {
   /** The chat session id that owns an anonymous cart. */
   guestKey: string;
   /** Open the full checkout page with this cart. */
-  onReview: () => void;
+  /** Open the full checkout for one held leg (0 = the first). */
+  onReview: (leg?: number) => void;
   onDismiss: () => void;
 }
 
@@ -45,12 +47,20 @@ function useCountdown(expiresAt: number) {
   return expiresAt ? Math.max(0, Math.floor((expiresAt - now) / 1000)) : 0;
 }
 
+/** A short tab label for one held part, in the chosen language. */
+function legName(title: string, titleNe: string | null | undefined, lang: string): string {
+  const t = (lang === 'ne' && titleNe) || title;
+  return t.length > 22 ? t.slice(0, 21) + '…' : t;
+}
+
 /** The held trip inside the chat: what is held, the seats, and pay buttons that go straight to the gateway. */
 export default function CartCard({ cartId, guestKey, onReview, onDismiss }: CartCardProps) {
   const { user, token } = useAuth();
-  const signIn = useSignIn();
   const { data: cart, error } = useAsync(() => getCart(cartId, token, guestKey), [cartId]);
-  const item = cart?.items[0];
+  const { lang } = useLang();
+  const [leg, setLeg] = useState(0); // a planned trip holds several parts; each is paid on its own
+  const item = cart?.items[leg] ?? cart?.items[0];
+  const many = (cart?.items.length ?? 0) > 1;
   const offer = useMemo(() => (item ? toOffer(item.offer) : null), [item]);
   const form = useTravellerForm(item?.qty ?? 1, user);
   const left = useCountdown(cart ? new Date(cart.expiresAt).getTime() : 0);
@@ -61,10 +71,7 @@ export default function CartCard({ cartId, guestKey, onReview, onDismiss }: Cart
 
   async function pay(method: PaymentMethod) {
     if (!item || !offer || !form.valid || left <= 0) return;
-    if (!token) {
-      setProblem('Sign in to pay. Your seats stay held.');
-      return signIn();
-    }
+    if (!token) return onReview(leg); // guests pay on the checkout page; no account needed
     setProblem('');
     setPaying(method);
     try {
@@ -87,6 +94,16 @@ export default function CartCard({ cartId, guestKey, onReview, onDismiss }: Cart
 
   return (
     <Card className="animate-[composerIn_0.25s_ease-out]">
+      {many && (
+        <div className="flex flex-wrap gap-1.5 border-b border-slate-100 px-4 py-2" role="tablist" aria-label="Parts of this trip">
+          {cart!.items.map((it, i) => (
+            <button key={it.cartItemId} role="tab" aria-selected={i === leg} onClick={() => setLeg(i)}
+              className={`rounded-full px-3 py-1 text-xs font-semibold ${i === leg ? 'bg-navy-950 text-white' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'}`}>
+              {i + 1}. {legName(it.offer.title, it.offer.titleNe, lang)}
+            </button>
+          ))}
+        </div>
+      )}
       <TripSummary offer={offer} price={item.lineTotal} priceNote={`${item.qty} × · fees incl.`} className="p-4">
         {item.seatLabels.length > 0 && (
           <div className="mt-2 flex flex-wrap gap-1.5">
@@ -94,6 +111,12 @@ export default function CartCard({ cartId, guestKey, onReview, onDismiss }: Cart
           </div>
         )}
       </TripSummary>
+
+      <div className="flex flex-col gap-1.5 border-t border-slate-100 px-4 py-3">
+        <PriceRow label={many ? `Fare, all ${cart.items.length} parts` : `Fare × ${item.qty}`} amount={cart.subtotal} />
+        <PriceRow label="Service fee" amount={cart.fees} />
+        <TotalRow amount={cart.total} />
+      </div>
 
       <div className="flex items-center justify-between border-t border-slate-100 bg-slate-50 px-4 py-2 text-xs">
         <span className={left > 0 && left < 120 ? 'font-semibold text-red-600' : 'text-slate-500'}>
@@ -104,7 +127,7 @@ export default function CartCard({ cartId, guestKey, onReview, onDismiss }: Cart
 
       {left > 0 && (
         <div className="flex flex-wrap items-center gap-3 border-t border-slate-100 p-4">
-          <Button onClick={onReview}>Review &amp; pay</Button>
+          <Button onClick={() => onReview(leg)}>{many ? `Review & pay part ${leg + 1}` : <>Review &amp; pay</>}</Button>
           <Button variant="link" size="sm" onClick={() => setFormOpen((v) => !v)} aria-expanded={formOpen}>{formOpen ? 'Hide details form' : 'Fill in details here'}</Button>
         </div>
       )}

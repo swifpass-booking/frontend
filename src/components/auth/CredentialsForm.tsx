@@ -38,7 +38,7 @@ export function CredentialsForm({ mode, onDone, idPlaceholder = 'you@example.com
       <FormField label="Email or phone"><Input value={identifier} onChange={(e) => setIdentifier(e.target.value)} required autoComplete="username" placeholder={idPlaceholder} /></FormField>
       <FormField label="Password"><Input type="password" value={password} onChange={(e) => setPassword(e.target.value)} required minLength={8} autoComplete={mode === 'login' ? 'current-password' : 'new-password'} placeholder="At least 8 characters" /></FormField>
       {error && <InlineMessage tone="error">{error}</InlineMessage>}
-      <Button variant="brand" disabled={busy || !identifier || !password} className="mt-1 rounded-xl">
+      <Button variant="brand" disabled={busy || !identifier || !password} className="mt-1">
         {busy && <Spinner />}
         {busy ? 'Please wait…' : mode === 'login' ? 'Sign in' : 'Create account'}
       </Button>

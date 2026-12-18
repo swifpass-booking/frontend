@@ -7,6 +7,7 @@ map $http_upgrade $connection_upgrade {
 server {
     listen ${PORT};
     root /usr/share/nginx/html;
+    absolute_redirect off;  # a redirect from /payment to /payment/ must keep the port the browser used
     client_max_body_size 4m;  # voice clips go to /agent/stt
 
     include /etc/nginx/snippets/security-headers.conf;
@@ -67,7 +68,9 @@ server {
     }
 
     # Static export: /tickets is tickets.html, /payment/stripe/sim is payment/stripe/sim.html.
+    # Unknown paths get the exported 404 page and a real 404 status (a fallback to /index.html answered 200 for any URL).
     location / {
-        try_files $uri $uri.html $uri/ /index.html;
+        try_files $uri $uri.html $uri/index.html =404;
     }
+    error_page 404 /404.html;
 }

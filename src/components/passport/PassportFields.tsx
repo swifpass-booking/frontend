@@ -21,7 +21,7 @@ export function PassportFields({ value, error, unverified, onChange, onScan }: P
     <div className="mt-3 rounded-xl border border-slate-200 bg-slate-50 p-3">
       <div className="mb-3 flex items-center justify-between gap-3">
         <p className="text-xs font-bold text-navy-950">Passport (required for international flights)</p>
-        <Button type="button" size="sm" className="rounded-lg" onClick={onScan}>Scan passport</Button>
+        <Button type="button" size="sm" onClick={onScan}>Scan passport</Button>
       </div>
       <div className="grid gap-3 sm:grid-cols-2">
         <FormField label="Passport number"><Input value={value.passportNumber} onChange={(e) => onChange({ passportNumber: e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, '') })} /></FormField>

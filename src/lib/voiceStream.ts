@@ -8,21 +8,22 @@
  * produced) playback is cut immediately and "start" tells the server to abandon that turn.
  */
 import { MicVAD } from '@ricky0123/vad-web';
-import type { VoiceTurnResponse } from '../types/agent';
+import type { VoiceTurnResponse, VoicePartial, PastMessage } from '../types/agent';
 
 const RATE = 16_000;
 const CHUNK = 2048; // worklet block, ~43 ms at 48 kHz
 const END_SILENCE_MS = 1000; // a thinking pause mid-sentence must not end the turn
-const ONSET_MS = 100; // sustained loudness before we call it speech (a door slam or keyboard click is shorter)
-const ONSET_WHILE_PLAYING_MS = 240; // longer + louder while we are talking, to ignore echo
-const MIN_VOICED_MS = 160; // less voiced audio than this is a click or cough, dropped ("Book it" is about 300 ms)
-const MIN_THRESHOLD = 0.035; // absolute floor: quiet rooms must not trigger on faint sounds
+const ONSET_MS = 160; // sustained voice before we call it speech: short enough for a one-word answer
+const ONSET_WHILE_PLAYING_MS = 400; // longer + louder while we are talking, to ignore echo
+const MIN_VOICED_MS = 300; // without the voice model, less than this is a click or cough and is dropped
+const MIN_VOICED_VAD_MS = 160; // the voice model already rejects clicks, and "yes" is only about 200 ms
+const MIN_THRESHOLD = 0.06; // absolute floor: quiet rooms must not trigger on faint sounds
 const FLOOR_MULT = 4; // speech must be this many times louder than the room's background
 const PREROLL_MS = 1200; // audio kept from before speech was detected, so the first words are not lost
 const MAX_UTTERANCE_MS = 28_000;
-const VOICE_PROB = 0.6; // Silero speech probability needed for a frame to count as a human voice
-const VOICE_PROB_WHILE_PLAYING = 0.8;
-const VOICE_PROB_CONTINUE = 0.3; // once you are talking, soft words and trailing syllables only need a weak voice score (hysteresis)
+const VOICE_PROB = 0.8; // Silero speech probability needed for a frame to count as a human voice
+const VOICE_PROB_WHILE_PLAYING = 0.92;
+const VOICE_PROB_CONTINUE = 0.4; // once you are talking, soft words and trailing syllables only need a weak voice score (hysteresis)
 
 export interface StreamHandlers {
   onLevel: (level: number) => void;
@@ -31,6 +32,7 @@ export interface StreamHandlers {
   onTranscript: (text: string) => void;
   onEmpty: () => void;
   onReply: (reply: VoiceTurnResponse) => void;
+  onPartial: (partial: VoicePartial) => void;
   onPlaybackStart: () => void;
   onPlaybackEnd: () => void;
   onAudioUnavailable: () => void;
@@ -47,6 +49,8 @@ export interface VoiceStream {
 
 export interface StreamOptions {
   sessionId: string | null;
+  /** Used only if the agent no longer has this conversation. */
+  history?: PastMessage[];
   /** Read on every message, so signing in mid-call takes effect on the next turn. */
   getToken: () => string | null;
   lang?: string;
@@ -126,7 +130,7 @@ export async function openVoiceStream(opts: StreamOptions, h: StreamHandlers): P
   if (ctx.state === 'suspended') await ctx.resume();
 
   const sendJson = (o: object) => ws.readyState === WebSocket.OPEN && ws.send(JSON.stringify(o));
-  sendJson({ type: 'hello', sessionId: opts.sessionId, token: opts.getToken(), lang: opts.lang ?? 'en' });
+  sendJson({ type: 'hello', sessionId: opts.sessionId, token: opts.getToken(), lang: opts.lang ?? 'en', history: opts.history });
 
   // ---------------------------------------------------------------- playback
 
@@ -199,7 +203,7 @@ export async function openVoiceStream(opts: StreamOptions, h: StreamHandlers): P
       return;
     }
     const m = JSON.parse(ev.data as string);
-    if (speaking && ['transcript', 'reply', 'audio', 'done', 'empty'].includes(m.type)) {
+    if (speaking && ['transcript', 'partial', 'reply', 'audio', 'done', 'empty'].includes(m.type)) {
       expectAudio = false;
       return;
     }
@@ -209,6 +213,10 @@ export async function openVoiceStream(opts: StreamOptions, h: StreamHandlers): P
         break;
       case 'empty':
         h.onEmpty();
+        break;
+      case 'partial':
+        turnDone = false; // audio for a finished sentence may arrive before the whole reply
+        h.onPartial(m as VoicePartial);
         break;
       case 'reply':
         turnDone = false;
@@ -332,7 +340,7 @@ export async function openVoiceStream(opts: StreamOptions, h: StreamHandlers): P
     if (now - lastVoice > END_SILENCE_MS || now - speechStart > MAX_UTTERANCE_MS) {
       speaking = false;
       loudMs = 0;
-      const dropped = voicedMs < MIN_VOICED_MS; // a click or cough, not a sentence
+      const dropped = voicedMs < (vadReady ? MIN_VOICED_VAD_MS : MIN_VOICED_MS); // a click or cough, not a sentence
       sendJson(dropped ? { type: 'cancel' } : { type: 'end', token: opts.getToken() });
       h.onSpeechEnd(dropped);
     }

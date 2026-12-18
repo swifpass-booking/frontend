@@ -50,7 +50,7 @@ function BookingsByMode({ rows }: { rows: { mode: TravelMode; count: number }[] 
   const max = Math.max(1, ...rows.map((r) => r.count));
   return (
     <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-card">
-      <h2 className="mb-4 text-base font-extrabold text-navy-950">Bookings by mode</h2>
+      <h2 className="mb-4 text-lg font-medium tracking-tight text-navy-950">Bookings by mode</h2>
       <div className="flex flex-col gap-3">
         {rows.map((r) => (
           <div key={r.mode} className="flex items-center gap-3">
@@ -72,7 +72,7 @@ function BookingsByMode({ rows }: { rows: { mode: TravelMode; count: number }[] 
 function RecentBookings({ rows }: { rows: AdminBookingRow[] }) {
   return (
     <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-card">
-      <h2 className="mb-4 text-base font-extrabold text-navy-950">Recent bookings</h2>
+      <h2 className="mb-4 text-lg font-medium tracking-tight text-navy-950">Recent bookings</h2>
       {rows.length === 0 ? (
         <p className="text-sm text-slate-400">No bookings yet.</p>
       ) : (
@@ -114,7 +114,7 @@ function BookingsTable({ rows, onRefund }: { rows: AdminBookingRow[]; onRefund: 
   }
   return (
     <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-card">
-      <h2 className="mb-4 text-base font-extrabold text-navy-950">All bookings</h2>
+      <h2 className="mb-4 text-lg font-medium tracking-tight text-navy-950">All bookings</h2>
       {problem && <p className="mb-3 text-sm font-semibold text-red-600">{problem}</p>}
       {rows.length === 0 ? (
         <p className="text-sm text-slate-400">No bookings yet.</p>
@@ -190,7 +190,7 @@ function BookingsTable({ rows, onRefund }: { rows: AdminBookingRow[]; onRefund: 
 function OccurrencesTable({ rows }: { rows: AdminOccurrenceRow[] }) {
   return (
     <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-card">
-      <h2 className="mb-4 text-base font-extrabold text-navy-950">Occurrences</h2>
+      <h2 className="mb-4 text-lg font-medium tracking-tight text-navy-950">Occurrences</h2>
       <div className="overflow-x-auto">
         <table className="w-full min-w-[640px] text-left text-sm">
           <thead>
@@ -237,7 +237,7 @@ function OccurrencesTable({ rows }: { rows: AdminOccurrenceRow[] }) {
 function UsersTable({ rows }: { rows: AdminUserRow[] }) {
   return (
     <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-card">
-      <h2 className="mb-4 text-base font-extrabold text-navy-950">Users</h2>
+      <h2 className="mb-4 text-lg font-medium tracking-tight text-navy-950">Users</h2>
       <div className="overflow-x-auto">
         <table className="w-full min-w-[560px] text-left text-sm">
           <thead>
@@ -290,7 +290,7 @@ function FleetView({ rows }: { rows: AdminOccurrenceRow[] }) {
   return (
     <div className="grid gap-6 lg:grid-cols-[300px_1fr]">
       <section className="rounded-2xl border border-slate-200 bg-white p-3 shadow-card">
-        <h2 className="px-2 pb-2 pt-1 text-base font-extrabold text-navy-950">Vehicles</h2>
+        <h2 className="px-2 pb-2 pt-1 text-lg font-medium tracking-tight text-navy-950">Vehicles</h2>
         {vehicles.length === 0 && <p className="px-2 py-3 text-sm text-slate-400">No scheduled vehicles.</p>}
         <div className="flex max-h-[28rem] flex-col gap-1 overflow-y-auto">
           {vehicles.map((o) => (
@@ -399,7 +399,7 @@ export default function AdminApp({ user, token, onSignOut, storefront, scanner }
         </div>
 
         <main className="mx-auto max-w-6xl px-4 py-8 sm:px-6">
-          <h1 className="mb-6 text-xl font-extrabold text-navy-950">{title}</h1>
+          <h1 className="mb-6 text-2xl font-medium tracking-tight text-navy-950">{title}</h1>
 
           {loading && <p className="text-sm text-slate-400">Loading…</p>}
           {error && <p className="text-sm font-semibold text-red-600">{error}</p>}

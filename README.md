@@ -20,7 +20,7 @@ Staff sign in at `/admin` or `/ops`. These URLs are not linked from the travelle
 
 - Node 22 (matches the Dockerfile)
 - Backend running on `localhost:8000` (`backend/`, `python manage.py runserver`)
-- Optional: voice concierge on `localhost:8100` (`models/agent-project/`, `uvicorn server:app --port 8100`)
+- Optional: voice concierge on `localhost:8100` (`models/agent-project/`, `uvicorn swiftpass_agent.server:app --port 8100`)
 
 ## Run
 

@@ -1,5 +1,6 @@
 'use client';
 
+import { useOfferNames } from '@/context/LangContext';
 import { useState } from 'react';
 import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -38,6 +39,7 @@ function RouteTimes({ offer }: { offer: Offer }) {
 }
 
 export default function OfferCard({ offer, passengers = 1, onSelect }: OfferCardProps) {
+  const names = useOfferNames(offer);
   const [picking, setPicking] = useState(false);
   const seated = offer.hasReservedSeating;
   const soldPct = Math.round(((offer.capacity - offer.seatsAvailable) / offer.capacity) * 100);
@@ -51,9 +53,14 @@ export default function OfferCard({ offer, passengers = 1, onSelect }: OfferCard
             <ModeIcon mode={offer.mode} className="size-5" width={20} height={20} />
           </span>
           <div className="min-w-0">
-            <p className="truncate text-[13px] font-semibold uppercase tracking-wide text-brand-blue">{MODE_NOUN[offer.mode]} · {offer.provider.displayName}</p>
-            <p className="truncate text-[15px] font-bold text-navy-950">{offer.title}</p>
+            <p className="truncate text-[13px] font-semibold uppercase tracking-wide text-brand-blue">{MODE_NOUN[offer.mode]} · {names.provider}</p>
+            <p className="truncate text-[15px] font-bold text-navy-950">{names.title}</p>
             {offer.code && <p className="text-xs text-slate-400">{offer.code}</p>}
+            {offer.mode === 'air' && offer.attributes.international === true && (
+              <p className="text-xs text-slate-500">
+                {Number(offer.attributes.stops) > 0 ? `${offer.attributes.stops} stop` : 'Non-stop'} · {offer.attributes.refundable ? 'Refundable' : 'Non-refundable'}
+              </p>
+            )}
           </div>
         </div>
 
@@ -72,10 +79,11 @@ export default function OfferCard({ offer, passengers = 1, onSelect }: OfferCard
 
           <div className="flex items-center justify-between gap-4 sm:flex-col sm:items-end">
             <div className="text-right">
-              <p className="text-xl font-extrabold text-navy-950">{formatMoney(offer.price)}</p>
-              <p className="text-xs text-slate-400">per traveller</p>
+              <p className="text-xl font-extrabold text-navy-950">{formatMoney({ ...offer.price, amount: offer.price.amount + offer.fees.amount })}</p>
+              <p className="text-xs text-slate-400">per traveller · fees included</p>
+              <p className="text-[11px] text-slate-400">Fare {formatMoney(offer.price)} + service fee {formatMoney(offer.fees)}</p>
             </div>
-            <Button variant="brand" className="rounded-lg" onClick={() => (seated ? setPicking((v) => !v) : onSelect(offer, passengers))}>
+            <Button variant="brand" onClick={() => (seated ? setPicking((v) => !v) : onSelect(offer, passengers))}>
               {seated ? (picking ? 'Hide seats' : 'Choose seats') : 'Select'}
             </Button>
           </div>

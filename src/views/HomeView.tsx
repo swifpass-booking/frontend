@@ -4,16 +4,15 @@ import { useEffect, useRef, useState } from 'react';
 import { fetchFeatured } from '@/api/rest';
 import SearchWidget from '@/components/search/SearchWidget';
 import ChatComposer from '@/components/agent/ChatComposer';
-import { Orb } from '@/components/agent/Orb';
-import { FeatureCard } from '@/components/home/FeatureCard';
 import { FeaturedOffer } from '@/components/home/FeaturedOffer';
+import { Destinations, Faq, PopularTrips, Promo, Statement, Stats, Stories } from '@/components/home/HomeSections';
 import { PageContainer } from '@/components/shared/PageContainer';
 import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { CheckIcon, ClockIcon, ShieldIcon } from '@/components/icons';
 import { useAsync } from '@/hooks/useAsync';
 import { useVoice } from '@/context/VoiceContext';
 import { useTrip } from '@/context/TripContext';
+import { useT } from '@/context/LangContext';
 
 const PROMPTS = [
   'Plan a 3-day trip from Kathmandu to Pokhara under NPR 40,000',
@@ -21,17 +20,13 @@ const PROMPTS = [
   'Weekend jungle safari in Chitwan',
 ];
 
-const HIGHLIGHTS = [
-  { icon: ShieldIcon, title: 'Tamper-proof tickets', body: 'Every QR is server-signed and device-bound — screenshots and reshares are rejected at the gate.' },
-  { icon: ClockIcon, title: 'Under 2-second gate scans', body: 'Offline-capable validation, even when the venue has no signal.' },
-  { icon: CheckIcon, title: 'One checkout, every leg', body: 'Flights, buses, hotels, resorts, event halls and tickets — one booking, one QR per guest.' },
-];
-
 export default function HomeView() {
   const { search, openPlanner } = useTrip();
+  const t = useT();
   const { send, start, stop, startOver, supported, phase, log } = useVoice();
   const { data: featured } = useAsync(() => fetchFeatured().catch(() => []), []);
   const [draft, setDraft] = useState('');
+  const [showAll, setShowAll] = useState(false);
   const [homeVoice, setHomeVoice] = useState(false); // the mic was tapped here, so the first sentence is taken on this screen
   const spoke = homeVoice && log.some((e) => e.role === 'user');
 
@@ -66,51 +61,68 @@ export default function HomeView() {
 
   return (
     <>
-      <section className="bg-white">
-        <PageContainer width="lg" className="flex flex-col items-center pb-14 pt-12 sm:pt-16">
-          <Orb phase={homeVoice ? phase : 'idle'} size={64} />
-          <h1 className="mb-7 mt-6 text-center text-3xl font-medium text-navy-950 sm:text-4xl">Where to next?</h1>
+      {/* -mt-[72px] slides the photo under the transparent nav (16px padding + 40px row + 16px). */}
+      <section className="relative isolate -mt-[72px]">
+        <div className="absolute inset-0 -z-10 overflow-hidden" aria-hidden>
+          <div className="absolute inset-0 bg-[url(/hero.jpg)] bg-cover bg-center brightness-90" />
+          <div className="absolute inset-0 bg-gradient-to-b from-navy-950/35 via-navy-950/30 to-navy-950/75" />
+          {/* The soft white curve the photo fades into. */}
+          <div className="absolute -bottom-16 -left-[10%] h-28 w-[120%] rounded-[50%] bg-background blur-xl" />
+        </div>
+        <PageContainer width="xl" className="flex flex-col items-center pb-28 pt-28 sm:pt-36">
+          <h1 className="mb-8 text-balance text-center text-5xl font-medium tracking-tight text-white drop-shadow-lg sm:text-7xl">{t('Where to next?')}</h1>
 
           {/* Suggestions float above the box. */}
-          <div className="mb-5 flex flex-wrap justify-center gap-2.5">
-            {PROMPTS.map((t, i) => (
-              <Button key={t} variant="outline" onClick={() => plan(t)} style={{ animation: `floaty ${5 + i * 0.7}s ease-in-out ${i * 0.5}s infinite` }} className="float-chip h-auto rounded-full px-4 py-2 font-normal text-slate-600 shadow-sm">
-                {t}
+          <div className="-mx-4 mb-3 self-stretch overflow-x-auto py-2">
+            <div className="mx-auto flex w-max gap-1.5 lg:gap-2">
+            {PROMPTS.map((p, i) => (
+              <Button key={p} variant="glass" onClick={() => plan(t(p))} style={{ animation: `floaty ${5 + i * 0.7}s ease-in-out ${i * 0.5}s infinite` }} className="float-chip h-auto px-2.5 py-2 text-xs font-medium lg:px-4 lg:text-sm">
+                {t(p)}
               </Button>
             ))}
+            </div>
           </div>
 
           {/* One search: ask in words or by voice, or pick a kind of trip right under the box to reveal the exact fields. */}
-          <Card className="w-full rounded-[28px] p-3 sm:p-5">
+          <Card className="w-full rounded-2xl border-glass-border bg-glass p-3 shadow-popover backdrop-blur-xl sm:p-4">
             <ChatComposer
               draft={draft}
               onDraft={setDraft}
               onSubmit={plan}
               listening={homeVoice && hearing}
+              className="bg-glass ring-glass-border [&_input]:text-white [&_input]:placeholder:text-white/80 [&_p]:text-white [&_button[type=button]]:text-white [&_button[type=button]]:hover:bg-white/20 [&_button:disabled]:bg-white/30 [&_button:disabled]:text-white [&>:not(button)_span]:bg-white"
               onMic={toggleMic}
               onStop={toggleMic}
               supported={supported}
-              placeholder="Ask the AI planner: flights, buses, hotels, events…"
-              status={homeVoice ? (understanding ? 'Understanding…' : 'Connecting…') : undefined}
+              placeholder={t('Ask the AI planner: flights, buses, hotels, events…')}
+              status={homeVoice ? t(understanding ? 'Understanding…' : 'Connecting…') : undefined}
             />
             <SearchWidget bare collapsible onSearch={search} />
           </Card>
         </PageContainer>
       </section>
 
-      <PageContainer width="full" className="py-12">
-        <div className="grid gap-4 sm:grid-cols-3">{HIGHLIGHTS.map((h) => <FeatureCard key={h.title} {...h} />)}</div>
-      </PageContainer>
-
       {!!featured?.length && (
-        <PageContainer width="full" className="pb-16 pt-0">
-          <div className="mb-5">
-            <h2 className="text-xl font-extrabold text-navy-950">Coming up</h2>
-            <p className="text-sm text-slate-500">Upcoming departures and events</p>
+        <PageContainer width="xl" className="pb-0 pt-4">
+          <div className="mb-3 flex items-center justify-between">
+            <h2 className="text-2xl font-medium tracking-tight text-navy-950">{t('Coming up')}</h2>
+            {featured.length > 3 && (
+              <Button variant="link" size="sm" aria-expanded={showAll} onClick={() => setShowAll((v) => !v)} className="h-auto p-0 text-slate-500">
+                {t(showAll ? 'Show less' : 'View all')}
+              </Button>
+            )}
           </div>
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">{featured.map((o) => <FeaturedOffer key={o.offerId} offer={o} onSearch={search} />)}</div>
+          <div className="grid gap-4 sm:grid-cols-3">{(showAll ? featured : featured.slice(0, 3)).map((o) => <FeaturedOffer key={o.offerId} offer={o} onSearch={search} />)}</div>
         </PageContainer>
       )}
+
+      <PopularTrips onSearch={search} />
+      <Statement />
+      <Stats />
+      <Destinations onSearch={search} />
+      <Stories />
+      <Faq />
+      <Promo />
     </>
   );
 }

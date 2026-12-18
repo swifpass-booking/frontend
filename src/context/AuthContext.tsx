@@ -13,8 +13,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   // The session is an httpOnly cookie, so ask the server who we are. Only a rejected session ends it;
   // a network blip or a 5xx must not sign anyone out.
   useEffect(() => {
-    request<{ user: AuthUser }>('/auth/me')
-      .then((json) => setSession({ token: SESSION_TOKEN, user: json.user }))
+    request<{ user: AuthUser | null }>('/auth/me')
+      .then((json) => setSession(json.user ? { token: SESSION_TOKEN, user: json.user } : null))
       .catch((err: Error & { status?: number }) => {
         if (err.status === 401) setSession(null);
       })

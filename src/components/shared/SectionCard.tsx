@@ -6,7 +6,7 @@ export function SectionCard({ title, className, children }: { title?: string; cl
   return (
     <Card className={className}>
       <CardContent>
-        {title && <h2 className={cn('mb-4 text-base font-extrabold text-navy-950')}>{title}</h2>}
+        {title && <h2 className={cn('mb-4 text-lg font-medium tracking-tight text-navy-950')}>{title}</h2>}
         {children}
       </CardContent>
     </Card>
