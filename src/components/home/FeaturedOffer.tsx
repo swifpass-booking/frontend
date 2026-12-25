@@ -15,7 +15,7 @@ export function FeaturedOffer({ offer: o, onSearch }: { offer: Offer; onSearch: 
         <div className="absolute inset-x-7 bottom-0 top-6 flex flex-col rounded-t-xl bg-white p-3 transition-transform group-hover:-translate-y-1">
           <p className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wide text-brand-blue"><ModeIcon mode={o.mode} width={14} height={14} /><span className="truncate">{o.provider.displayName}</span></p>
           <p className="mt-1 line-clamp-2 text-sm font-bold text-navy-950">{o.title}</p>
-          <p className="mt-auto text-xs text-slate-400">from <span className="text-base font-extrabold text-navy-950">{formatMoney(o.price)}</span></p>
+          <p className="mt-auto text-xs text-slate-400">from <span className="text-base font-extrabold text-navy-950">{formatMoney({ ...o.price, amount: o.price.amount + o.fees.amount })}</span> with fees</p>
         </div>
       </div>
       <div className="flex items-center gap-3 border-t border-border px-4 py-3">

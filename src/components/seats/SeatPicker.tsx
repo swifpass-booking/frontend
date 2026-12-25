@@ -46,7 +46,7 @@ function Cell({
       onClick={onToggle}
       aria-pressed={selected}
       aria-label={`Seat ${seat.label}${taken ? ', taken' : ''}`}
-      title={`${seat.label}${tags} · ${taken ? 'taken' : formatMoney(section.price)}`}
+      title={`${seat.label}${tags} · ${taken ? 'taken' : formatMoney({ ...section.price, amount: section.price.amount + section.fee.amount })}`}
       className={`grid h-7 w-7 shrink-0 place-items-center rounded-md text-[10px] font-bold transition ${
         selected
           ? 'bg-brand-blue text-white ring-2 ring-brand-blue/30'
@@ -180,7 +180,7 @@ export default function SeatPicker({ offer, passengers, initial, onConfirm, onCl
             <div key={section.zoneId} className="mb-5 last:mb-0">
               <div className="mb-2 flex items-center justify-between text-xs">
                 <span className="font-bold text-navy-950">{section.label}</span>
-                <span className="font-semibold text-slate-500">{formatMoney(section.price)} per seat</span>
+                <span className="font-semibold text-slate-500">{formatMoney({ ...section.price, amount: section.price.amount + section.fee.amount })} per seat, fees included</span>
               </div>
               <div className="flex flex-col items-center gap-1">
                 {section.rows.map((row) => (

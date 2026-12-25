@@ -16,7 +16,8 @@ import { PageContainer } from '@/components/shared/PageContainer';
 import { useOffers } from '@/hooks/useOffers';
 import { useTrip } from '@/context/TripContext';
 import { isVenueMode } from '@/lib/offers';
-import type { SearchCriteria } from '@/types/domain';
+import { WaitlistForm } from '@/components/results/WaitlistForm';
+import type { Offer, SearchCriteria } from '@/types/domain';
 
 const SORTS = [
   { key: 'recommended', label: 'Recommended' },
@@ -24,6 +25,8 @@ const SORTS = [
   { key: 'departure', label: 'Departure time' },
 ] as const;
 type SortKey = (typeof SORTS)[number]['key'];
+
+const allIn = (o: Offer) => o.price.amount + o.fees.amount; // what the traveller actually pays
 
 function Results({ criteria }: { criteria: SearchCriteria }) {
   const { search, select } = useTrip();
@@ -36,16 +39,16 @@ function Results({ criteria }: { criteria: SearchCriteria }) {
   const intl = !!criteria.international;
 
   const results = useMemo(() => {
-    const list = offers.filter((o) => o.price.amount / 100 <= (ceiling ?? Infinity)
+    const list = offers.filter((o) => allIn(o) / 100 <= (ceiling ?? Infinity)
       && (!intl || stops === 'any' || (Number(o.attributes.stops) > 0) === (stops === 'connecting'))
       && (!intl || refund === 'any' || !!o.attributes.refundable === (refund === 'yes')));
-    if (sort === 'price') return [...list].sort((a, b) => a.price.amount - b.price.amount);
+    if (sort === 'price') return [...list].sort((a, b) => allIn(a) - allIn(b));
     if (sort === 'departure') return [...list].sort((a, b) => new Date(a.departsAt).getTime() - new Date(b.departsAt).getTime());
     return list;
   }, [offers, sort, ceiling, intl, stops, refund]);
 
   const bounds = useMemo(() => {
-    const all = offers.map((o) => o.price.amount / 100);
+    const all = offers.map((o) => allIn(o) / 100);
     return all.length ? { min: Math.min(...all), max: Math.max(...all) } : { min: 0, max: 10000 };
   }, [offers]);
 
@@ -113,6 +116,7 @@ function Results({ criteria }: { criteria: SearchCriteria }) {
               <Card className="border-dashed"><EmptyState title="No matches for this search" className="py-10">Try a different date, route, or clear the price filter.</EmptyState></Card>
             )}
             {results.map((o) => <OfferCard key={o.offerId} offer={o} passengers={criteria.passengers || 1} onSelect={select} />)}
+            {!loading && !error && (results.length === 0 || results.some((o) => o.seatsAvailable < (criteria.passengers || 1))) && <WaitlistForm criteria={criteria} />}
             {!loading && <MarketPanel criteria={criteria} />}
           </div>
         </div>

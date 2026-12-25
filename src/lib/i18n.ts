@@ -1,7 +1,7 @@
 /** Nepali for the traveller-facing UI text, keyed by the English string. A string with no entry shows in English. */
 export const NE: Record<string, string> = {
   // nav
-  'Book a trip': 'यात्रा बुक गर्नुहोस्', 'AI planner': 'AI योजनाकार', 'My tickets': 'मेरा टिकट', Cart: 'कार्ट', 'Sign in': 'साइन इन', 'Sign out': 'साइन आउट', Menu: 'मेनु',
+  'Book a trip': 'यात्रा बुक गर्नुहोस्', 'AI planner': 'AI योजनाकार', 'My tickets': 'मेरा टिकट', Cart: 'कार्ट', 'Sign in': 'साइन इन', 'Sign out': 'साइन आउट', 'Admin dashboard': 'एडमिन ड्यासबोर्ड', Menu: 'मेनु',
   'Switch to Nepali (names, voice)': 'नेपालीमा बदल्नुहोस् (नाम, आवाज)', 'Switch to English (names, voice)': 'अङ्ग्रेजीमा बदल्नुहोस् (नाम, आवाज)',
   // footer
   'Swiftpass — prototype booking console. Prices and inventory are seed data, not live.': 'Swiftpass — प्रोटोटाइप बुकिङ कन्सोल। मूल्य र सिट नमूना डाटा हुन्, प्रत्यक्ष होइनन्।',

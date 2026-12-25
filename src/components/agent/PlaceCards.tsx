@@ -1,7 +1,7 @@
 'use client';
 
 import { useRef, useState } from 'react';
-import { ChevronLeft, ChevronRight } from 'lucide-react';
+import { ChevronLeftIcon, ChevronRightIcon } from '@/components/icons';
 import { Badge } from '@/components/ui/badge';
 import { Card } from '@/components/ui/card';
 import { useLang, useT } from '@/context/LangContext';
@@ -54,8 +54,8 @@ export default function PlaceCards({ places }: { places: AgentPlace[] }) {
     </div>
     {places.length > 1 && (
       <>
-        <button type="button" aria-label={t('Previous')} onClick={() => scroll(-1)} className="absolute left-0 top-16 hidden h-9 w-9 -translate-x-1/2 items-center justify-center rounded-full border border-slate-200 bg-white shadow md:flex"><ChevronLeft className="h-5 w-5" /></button>
-        <button type="button" aria-label={t('Next')} onClick={() => scroll(1)} className="absolute right-0 top-16 hidden h-9 w-9 translate-x-1/2 items-center justify-center rounded-full border border-slate-200 bg-white shadow md:flex"><ChevronRight className="h-5 w-5" /></button>
+        <button type="button" aria-label={t('Previous')} onClick={() => scroll(-1)} className="absolute left-0 top-16 hidden h-9 w-9 -translate-x-1/2 items-center justify-center rounded-full border border-slate-200 bg-white shadow md:flex"><ChevronLeftIcon className="h-5 w-5" /></button>
+        <button type="button" aria-label={t('Next')} onClick={() => scroll(1)} className="absolute right-0 top-16 hidden h-9 w-9 translate-x-1/2 items-center justify-center rounded-full border border-slate-200 bg-white shadow md:flex"><ChevronRightIcon className="h-5 w-5" /></button>
       </>
     )}
     </div>

@@ -6,7 +6,7 @@ import GateView from '@/views/GateView';
 import StaffLoginView from '@/views/StaffLoginView';
 import { useAuth } from '@/context/AuthContext';
 
-/** The admin console. Its "Booking site" tab shows the real traveller site in a frame, so admins see exactly what travellers book from. */
+/** The admin console. */
 export default function Page() {
   const { user, token, ready, logout } = useAuth();
   const router = useRouter();
@@ -18,7 +18,6 @@ export default function Page() {
       user={user}
       token={token}
       onSignOut={logout}
-      storefront={<iframe src="/" title="Booking site" className="h-[80vh] w-full bg-white" />}
       scanner={<GateView user={user} token={token} onBack={() => undefined} onSignIn={() => undefined} embedded />}
     />
   );

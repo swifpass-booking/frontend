@@ -1,7 +1,7 @@
 /** Thin fetch wrapper for the real (non-mock) Django backend: auth, bookings, admin, carts.
  *  The voice concierge is a separate service — see api/voiceAgent.ts. */
-import type { AdminBookingRow, AdminOccurrenceRow, AdminStats, AdminUserRow } from '@/types/admin';
-import type { BookingDraft, Money, Offer, PassportDetails, PaymentMethod, Place, SearchCriteria, SeatMap, SeatPick, Ticket, Zone } from '@/types/domain';
+import type { AdminBookingRow, AdminOccurrenceRow, AdminStats, AdminDashboardData, CompanyRow, AdminUserRow, SchedulePage } from '@/types/admin';
+import type { BookingDraft, Money, Offer, PassportDetails, PaymentMethod, Place, SearchCriteria, SeatMap, SeatPick, Ticket, TravelMode, Zone } from '@/types/domain';
 import { isVenueMode } from '../lib/offers';
 import type { ScanCounts, ScanEvent, ScanVerdict } from '@/types/gate';
 
@@ -30,6 +30,8 @@ export async function request<T>(path: string, { method = 'GET', body, token, gu
     credentials: 'same-origin',
     headers,
     body: body !== undefined ? JSON.stringify(body) : undefined,
+  }).catch(() => {
+    throw new Error('No connection. Check your internet and try again.'); // no status: isOffline() reads that
   });
   const json = await res.json().catch(() => ({}));
   if (!res.ok) {
@@ -39,6 +41,8 @@ export async function request<T>(path: string, { method = 'GET', body, token, gu
 }
 
 export interface CreateBookingPayload {
+  /** A group pays one booking in parts, one link per traveller. */
+  split?: boolean;
   offer: BookingDraft['offer'];
   names: string[];
   /** One per traveller, required by the backend for international flights. */
@@ -57,6 +61,9 @@ export interface CreateBookingPayload {
 
 /** One booking as the API returns it from /bookings/mine and /bookings/lookup. */
 export interface BookingRow {
+  shares?: { token: string; name: string; amount: Money; paid: boolean }[];
+  payBy?: string | null;
+  reviewed?: boolean;
   bookingId: string;
   reference: string;
   status: string;
@@ -66,12 +73,30 @@ export interface BookingRow {
   total: Money;
   tickets: Ticket[];
   upcoming?: boolean;
+  /** The operator cancelled this trip: offer the free move to another one. */
+  cancelledByOperator?: boolean;
   /** Set while the booking waits for payment: where to send the traveller to finish paying. */
   gateway?: PaymentGateway | null;
 }
 
 /** The signed-in traveller's bookings, upcoming first. */
 export const myBookings = (token: string | null) => request<{ bookings: BookingRow[] }>('/bookings/mine', { token }).then((r) => r.bookings);
+
+export interface RescueOption {
+  occurrenceId: string;
+  mode: TravelMode;
+  title: string;
+  providerName: string;
+  departsAt: string;
+}
+
+export const rescueOptions = (bookingId: string, token: string | null) =>
+  request<{ options: RescueOption[] }>(`/bookings/${encodeURIComponent(bookingId)}/rescue`, { token });
+export const rebook = (bookingId: string, occurrenceId: string, token: string | null) =>
+  request<BookingRow>(`/bookings/${encodeURIComponent(bookingId)}/rescue`, { method: 'POST', body: { occurrenceId }, token });
+
+export const cancelTrip = (scope: 'admin' | 'company', occurrenceId: string, token: string | null) =>
+  request<{ affectedBookings: number }>(`/${scope}/occurrences/${encodeURIComponent(occurrenceId)}/cancel`, { method: 'POST', token });
 
 /** How a guest (no account) gets their tickets back: the booking reference and the phone used to book. */
 export const lookupBooking = (reference: string, phone: string) =>
@@ -89,6 +114,7 @@ interface CreateBookingResponse {
   reference: string;
   status?: string;
   tickets: Ticket[];
+  shares?: { token: string }[];
   gateway?: PaymentGateway;
 }
 
@@ -103,12 +129,25 @@ export const createBooking = (payload: CreateBookingPayload, token: string | nul
   });
 
 export const adminStats = (token: string | null) => request<AdminStats>('/admin/stats', { token });
-export const adminUsers = (token: string | null) => request<{ users: AdminUserRow[] }>('/admin/users', { token });
+export const adminCompanies = (token: string | null) => request<{ companies: CompanyRow[] }>('/admin/companies', { token });
+export const companyDashboard = (token: string | null) => request<Omit<AdminDashboardData, 'users'>>('/company/dashboard', { token });
 export const adminOccurrences = (token: string | null) =>
   request<{ occurrences: AdminOccurrenceRow[] }>('/admin/occurrences', { token });
-export const adminBookings = (token: string | null) =>
-  request<{ bookings: AdminBookingRow[] }>('/admin/bookings', { token });
-
+/** Filtered, paged departures, for the super admin or for the signed-in company. */
+export const searchSchedule = (scope: 'admin' | 'company', params: Record<string, string>, token: string | null) =>
+  request<SchedulePage>(`/${scope}/occurrences?${new URLSearchParams(params)}`, { token });
+export const fleetVehicles = (scope: 'admin' | 'company', token: string | null) =>
+  request<{ occurrences: AdminOccurrenceRow[] }>(`/${scope}/occurrences?fleet=1`, { token });
+export interface Page {
+  total: number;
+  pageSize: number;
+}
+export const userPage = (params: Record<string, string>, token: string | null) =>
+  request<Page & { users: AdminUserRow[] }>(`/admin/users?${new URLSearchParams(params)}`, { token });
+export const bookingPage = (scope: 'admin' | 'company', params: Record<string, string>, token: string | null) =>
+  request<Page & { bookings: AdminBookingRow[] }>(`/${scope}/bookings?${new URLSearchParams(params)}`, { token });
+export const bookingById = (scope: 'admin' | 'company', id: string, token: string | null) =>
+  request<AdminBookingRow>(`/${scope}/bookings/${encodeURIComponent(id)}`, { token });
 /** Full Stripe refund: releases the seats and voids the tickets. Resolves with the updated booking. */
 export const adminRefund = (token: string | null, bookingId: string) =>
   request<AdminBookingRow>(`/admin/bookings/${encodeURIComponent(bookingId)}/refund`, { method: 'POST', token });
@@ -123,6 +162,17 @@ export const scanRedeem = (code: string, occurrenceId: string, gate: string, tok
     body: { code, occurrenceId: occurrenceId || null, gate },
     token,
   });
+
+export interface ManifestTicket {
+  hash: string;
+  passengerName: string;
+  seatLabel: string | null;
+  zoneLabel: string | null;
+  status: string;
+}
+
+export const scanManifest = (occurrenceId: string, token: string | null) =>
+  request<{ tickets: ManifestTicket[] }>(`/scan/manifest?occurrenceId=${encodeURIComponent(occurrenceId)}`, { token });
 
 export const scanStats = (occurrenceId: string, token: string | null) =>
   request<ScanCounts>(`/scan/stats${occurrenceId ? `?occurrenceId=${encodeURIComponent(occurrenceId)}` : ''}`, {
@@ -141,6 +191,7 @@ export const scanHistory = (occurrenceId: string, token: string | null) =>
  *  backend can be handed to the existing manual Checkout page. */
 interface RawOffer {
   offerId: string;
+  serviceId?: string;
   occurrenceId: string;
   mode: Offer['mode'];
   provider: Offer['provider'];
@@ -165,6 +216,7 @@ export function toOffer(raw: RawOffer): Offer {
   return {
     offerId: raw.offerId,
     occurrenceId: raw.occurrenceId,
+    serviceId: raw.serviceId,
     mode: raw.mode,
     title: raw.title,
     titleNe: raw.titleNe,

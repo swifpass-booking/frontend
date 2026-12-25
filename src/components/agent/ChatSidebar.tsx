@@ -1,7 +1,7 @@
 'use client';
 
 import { useMemo, useState } from 'react';
-import { ChevronDown, PanelLeft, Search, SquarePen, X } from 'lucide-react';
+import { ChevronDownIcon, SidebarIcon, SearchIcon, NewChatIcon, CloseIcon } from '@/components/icons';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { useAuth } from '@/context/AuthContext';
@@ -30,20 +30,20 @@ export default function ChatSidebar({ onClose }: { onClose: () => void }) {
       <div className="flex items-center justify-between px-4 pb-2 pt-4">
         <span className="text-xl font-bold tracking-tight">{t('AI planner')}</span>
         <div className="flex items-center gap-1">
-          <Button variant="ghost" size="icon-sm" aria-label="Search chats" aria-pressed={searching} className={cn('rounded-lg', searching && 'bg-slate-200/70 text-navy-950')} onClick={() => (searching ? closeSearch() : setSearching(true))}><Search className="size-[18px]" /></Button>
-          <Button variant="ghost" size="icon-sm" aria-label="Hide sidebar" title="Hide sidebar" onClick={onClose}><PanelLeft className="size-[18px]" /></Button>
+          <Button variant="ghost" size="icon-sm" aria-label="Search chats" aria-pressed={searching} className={cn('rounded-lg', searching && 'bg-slate-200/70 text-navy-950')} onClick={() => (searching ? closeSearch() : setSearching(true))}><SearchIcon className="size-[18px]" /></Button>
+          <Button variant="ghost" size="icon-sm" aria-label="Hide sidebar" title="Hide sidebar" onClick={onClose}><SidebarIcon className="size-[18px]" /></Button>
         </div>
       </div>
 
       <div className="px-3 pb-1">
         {searching && <Input autoFocus value={query} onChange={(e) => setQuery(e.target.value)} onKeyDown={(e) => e.key === 'Escape' && closeSearch()} placeholder={t('Search chats')} className="mb-1 rounded-xl bg-white" />}
         <Button variant="ghost" onClick={startOver} disabled={log.length === 0} className="w-full justify-start gap-3 px-3 text-[15px] font-medium text-navy-950 hover:bg-slate-200/60 disabled:bg-transparent disabled:text-slate-400">
-          <SquarePen className="size-[18px]" /> New chat
+          <NewChatIcon className="size-[18px]" /> New chat
         </Button>
       </div>
 
       <button onClick={() => setRecentsOpen((v) => !v)} aria-expanded={recentsOpen} className="flex items-center gap-1.5 px-5 pb-1 pt-3 text-left text-xs font-semibold uppercase tracking-wide text-slate-400 hover:text-slate-600">
-        Recents <ChevronDown className={cn('size-3.5 transition', !recentsOpen && '-rotate-90')} />
+        Recents <ChevronDownIcon className={cn('size-3.5 transition', !recentsOpen && '-rotate-90')} />
       </button>
 
       <nav className="min-h-0 flex-1 overflow-y-auto px-2 pb-2">
@@ -52,7 +52,7 @@ export default function ChatSidebar({ onClose }: { onClose: () => void }) {
         ) : shown.map((c) => (
           <div key={c.id} className={cn('group flex items-center rounded-lg', c.id === activeChatId ? 'bg-slate-200/70' : 'hover:bg-slate-200/50')}>
             <button onClick={() => openChat(c.id)} className="min-w-0 flex-1 truncate px-3 py-2 text-left text-sm" title={c.title}>{c.title}</button>
-            <Button variant="ghost" size="icon-sm" aria-label={`Delete chat ${c.title}`} className="mr-1 hidden size-7 hover:text-red-600 group-hover:grid" onClick={() => deleteChat(c.id)}><X className="size-3.5" /></Button>
+            <Button variant="ghost" size="icon-sm" aria-label={`Delete chat ${c.title}`} className="mr-1 hidden size-7 hover:text-red-600 group-hover:grid" onClick={() => deleteChat(c.id)}><CloseIcon className="size-3.5" /></Button>
           </div>
         )))}
       </nav>

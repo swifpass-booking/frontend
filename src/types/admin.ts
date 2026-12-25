@@ -5,7 +5,12 @@ export interface AdminBookingRow {
   reference: string;
   mode: TravelMode;
   title: string;
-  passengers: { fullName: string }[];
+  providerName: string;
+  departsAt: string | null;
+  subtotal: Money;
+  fees: Money;
+  paidAt: string | null;
+  passengers: { fullName: string; seatLabel?: string | null }[];
   contact: { phoneE164: string; email?: string };
   payment: { method: string };
   total: Money;
@@ -16,6 +21,7 @@ export interface AdminBookingRow {
 }
 
 export interface AdminOccurrenceRow {
+  departedAt?: string | null;
   id: string;
   mode: TravelMode;
   title: string;
@@ -24,6 +30,14 @@ export interface AdminOccurrenceRow {
   seatsSold: number;
   capacity: number;
   status: string;
+  basePrice: Money;
+}
+
+export interface SchedulePage {
+  occurrences: AdminOccurrenceRow[];
+  total: number;
+  pageSize: number;
+  modeCounts: Partial<Record<TravelMode, number>>;
 }
 
 export interface AdminUserRow {
@@ -37,7 +51,8 @@ export interface AdminUserRow {
 }
 
 export interface AdminStats {
-  totalUsers: number;
+  /** Platform-wide count: only the super admin gets it. */
+  totalUsers?: number;
   totalBookings: number;
   totalRevenue: Money;
   upcomingOccurrences: number;
@@ -45,9 +60,17 @@ export interface AdminStats {
   recentBookings: AdminBookingRow[];
 }
 
+export interface CompanyRow {
+  id: string;
+  name: string;
+  modes: TravelMode[];
+  services?: number;
+  bookings?: number;
+  revenue?: Money;
+}
+
 export interface AdminDashboardData {
+  /** Super admin: every company. Company console: the signed-in company. */
+  companies: CompanyRow[];
   stats: AdminStats;
-  bookings: AdminBookingRow[];
-  occurrences: AdminOccurrenceRow[];
-  users: AdminUserRow[];
 }

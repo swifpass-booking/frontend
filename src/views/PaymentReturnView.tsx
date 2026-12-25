@@ -37,6 +37,8 @@ export default function PaymentReturnView({ provider }: { provider: Provider }) 
       ref: q.get('ref') ?? undefined,
     })
       .then((booking) => {
+        const share = (booking as { share?: { token: string } }).share;
+        if (share) return window.location.replace(`/share?t=${share.token}`); // one person's part of a split
         window.history.replaceState(null, '', '/'); // a reload must not verify the same payment again
         toast.success('Payment successful', { description: `Booking ${booking.reference} is confirmed. Your tickets are ready.` });
         if (draft) confirm({ ...draft, ...booking });

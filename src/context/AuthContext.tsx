@@ -2,6 +2,7 @@
 
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from 'react';
 import { request, SESSION_TOKEN } from '../api/rest';
+import { clearOffline, isOffline, loadOffline, saveOffline } from '@/lib/offline';
 import type { AuthContextValue, AuthSession, AuthUser } from '../types/auth';
 
 const AuthContext = createContext<AuthContextValue | null>(null);
@@ -14,14 +15,28 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   // a network blip or a 5xx must not sign anyone out.
   useEffect(() => {
     request<{ user: AuthUser | null }>('/auth/me')
-      .then((json) => setSession(json.user ? { token: SESSION_TOKEN, user: json.user } : null))
+      .then((json) => {
+        setSession(json.user ? { token: SESSION_TOKEN, user: json.user } : null);
+        if (json.user) saveOffline('user', json.user);
+        else clearOffline();
+      })
       .catch((err: Error & { status?: number }) => {
-        if (err.status === 401) setSession(null);
+        if (err.status === 401) {
+          setSession(null);
+          clearOffline();
+        } else if (isOffline(err)) {
+          // No signal: carry on as whoever was last here. The server still checks every request once it is back.
+          const user = loadOffline<AuthUser>('user');
+          if (user) setSession({ token: SESSION_TOKEN, user });
+        }
       })
       .finally(() => setReady(true));
   }, []);
 
-  const persist = (data: AuthSession) => setSession({ token: SESSION_TOKEN, user: data.user });
+  const persist = (data: AuthSession) => {
+    saveOffline('user', data.user);
+    setSession({ token: SESSION_TOKEN, user: data.user });
+  };
 
   const login = useCallback(async (identifier: string, password: string): Promise<AuthUser> => {
     const data = await request<AuthSession>('/auth/login', { method: 'POST', body: { identifier, password } });
@@ -41,6 +56,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const logout = useCallback(() => {
     // Revokes every token server-side and clears the cookie.
     request('/auth/logout', { method: 'POST' }).catch(() => {});
+    clearOffline();
     setSession(null);
   }, []);
 

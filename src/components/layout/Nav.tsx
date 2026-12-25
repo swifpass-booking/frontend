@@ -25,13 +25,6 @@ const NAV_ITEMS = [
   { href: '/tickets', label: 'My tickets', matches: ['/tickets'], signedIn: true },
 ];
 
-/** Jumps to the home page's sections: shown beside the pages on wide screens, and in the mobile menu. */
-const SECTION_ITEMS = [
-  { href: '/#trips', label: 'Popular trips' },
-  { href: '/#destinations', label: 'Destinations' },
-  { href: '/#about', label: 'About' },
-];
-
 function CartButton({ count, className }: { count: number; className?: string }) {
   const t = useT();
   return (
@@ -72,6 +65,11 @@ function UserMenu({ buttonClassName }: { buttonClassName?: string }) {
           <div className="fixed inset-0 z-40" onClick={() => setOpen(false)} />
           <div className="absolute right-0 z-50 mt-2 w-48 rounded-2xl bg-white p-1.5 text-navy-950 shadow-popover">
             <p className="truncate px-2.5 py-2 text-xs text-slate-400">{user.email || user.phoneE164}</p>
+            {user.role === 'admin' && (
+              <Button asChild variant="ghost" size="sm" className="w-full justify-start">
+                <Link href="/admin">{t('Admin dashboard')}</Link>
+              </Button>
+            )}
             <Button variant="ghost" size="sm" className="w-full justify-start" onClick={() => { setOpen(false); logout(); }}>{t('Sign out')}</Button>
           </div>
         </>
@@ -90,24 +88,19 @@ export default function Nav() {
   const cartCount = offer && pathname !== '/confirmation' ? 1 : 0;
   const active = (m: string[]) => m.includes(pathname);
 
-  // At the top of the home page the bar is clear over the photo; once scrolled, and on every other page, it is frosted white.
+  // At the top of the home page the bar is clear over the photo; once scrolled, and on every other page, it is solid white.
   const scrolled = useSyncExternalStore(onScroll, () => window.scrollY > 16, () => false);
   const overlay = pathname === '/' && !scrolled;
   const pill = overlay ? 'border border-glass-border bg-glass text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.3)] backdrop-blur-md hover:bg-white/30 hover:text-white' : '';
 
   return (
-    <header className={cn('sticky top-0 z-40 transition-colors', overlay ? 'text-white' : 'bg-white/80 text-navy-950 shadow-card backdrop-blur-md')}>
+    <header className={cn('sticky top-0 z-40 transition-colors', overlay ? 'text-white' : 'bg-white text-navy-950 shadow-card')}>
       <div className="mx-auto flex max-w-7xl items-center h-[72px] justify-between px-4 sm:px-6">
         <Logo className="flex-1" />
 
-        <nav className={cn('hidden items-center gap-1 rounded-2xl border p-1 text-sm font-medium backdrop-blur-md md:flex', overlay ? 'border-glass-border bg-glass' : 'border-border bg-secondary')}>
+        <nav className={cn('hidden items-center gap-1 rounded-2xl border p-1 text-sm font-medium backdrop-blur-md md:flex', overlay ? 'border-glass-border bg-glass' : 'border-border bg-white')}>
           {items.map((n) => (
             <Link key={n.href} href={n.href} className={cn('rounded-xl px-4 py-2 transition', active(n.matches) ? (overlay ? 'bg-white text-navy-950 shadow-popover' : 'bg-primary text-white') : overlay ? 'text-white hover:bg-white/20' : 'text-slate-600 hover:text-navy-950')}>
-              {t(n.label)}
-            </Link>
-          ))}
-          {SECTION_ITEMS.map((n) => (
-            <Link key={n.href} href={n.href} className={cn('hidden rounded-xl px-4 py-2 transition xl:block', overlay ? 'text-white hover:bg-white/20' : 'text-slate-600 hover:text-navy-950')}>
               {t(n.label)}
             </Link>
           ))}
@@ -128,11 +121,6 @@ export default function Nav() {
           {[...items, { href: '/checkout', label: 'Cart', matches: ['/checkout'] }].map((n) => (
             <Link key={n.href} href={n.href} onClick={() => setMobileOpen(false)} className={cn('rounded-lg px-3 py-2 transition hover:bg-slate-100 hover:text-navy-950', active(n.matches) && 'font-semibold text-navy-950')}>
               {n.href === '/checkout' && cartCount ? `${t('Cart')} (${cartCount})` : t(n.label)}
-            </Link>
-          ))}
-          {SECTION_ITEMS.map((n) => (
-            <Link key={n.href} href={n.href} onClick={() => setMobileOpen(false)} className="rounded-lg px-3 py-2 transition hover:bg-slate-100 hover:text-navy-950">
-              {t(n.label)}
             </Link>
           ))}
         </nav>

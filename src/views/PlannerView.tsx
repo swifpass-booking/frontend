@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { PanelLeft } from 'lucide-react';
+import { SidebarIcon } from '@/components/icons';
 import { Button } from '@/components/ui/button';
 import { Separator } from '@/components/ui/separator';
 import { CloseIcon } from '@/components/icons';
@@ -93,7 +93,7 @@ export default function PlannerView() {
       )}
 
       <div className="relative flex min-w-0 flex-1 flex-col">
-        {!sidebarOpen && <Button variant="ghost" size="icon-sm" onClick={() => setSidebarOpen(true)} aria-label="Show chats" title="Show chats" className="absolute left-3 top-3 z-10"><PanelLeft className="size-5" /></Button>}
+        {!sidebarOpen && <Button variant="ghost" size="icon-sm" onClick={() => setSidebarOpen(true)} aria-label="Show chats" title="Show chats" className="absolute left-3 top-3 z-10"><SidebarIcon className="size-5" /></Button>}
 
         {empty ? (
           <div className="flex flex-1 flex-col items-center justify-center px-4 pb-24">

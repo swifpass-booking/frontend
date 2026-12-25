@@ -5,8 +5,9 @@ Next.js + TypeScript web app for Swiftpass. One build serves three experiences, 
 | Who | Sees |
 | --- | --- |
 | Traveller / guest | Search, results, seat picker, cart, checkout, confirmation, My Tickets, voice concierge, live map |
-| `admin` | Admin dashboard (stats, users, occurrences) with embedded storefront and scanner |
-| `operator_staff`, `gate_agent` | Gate board: QR ticket scanner |
+| `admin` | Admin dashboard (stats, users, occurrences) with embedded scanner; "Booking site" opens the home page |
+| `operator_staff` | Company dashboard at `/ops`: own bookings, schedule, fleet, QR scanner |
+| `gate_agent` | Gate board: QR ticket scanner |
 
 Staff sign in at `/admin` or `/ops`. These URLs are not linked from the traveller site.
 

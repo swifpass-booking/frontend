@@ -64,8 +64,8 @@ export default function HomeView() {
       {/* -mt-[72px] slides the photo under the transparent nav (16px padding + 40px row + 16px). */}
       <section className="relative isolate -mt-[72px]">
         <div className="absolute inset-0 -z-10 overflow-hidden" aria-hidden>
-          <div className="absolute inset-0 bg-[url(/hero.jpg)] bg-cover bg-center brightness-90" />
-          <div className="absolute inset-0 bg-gradient-to-b from-navy-950/35 via-navy-950/30 to-navy-950/75" />
+          <div className="absolute inset-0 bg-[url(/hero.jpg)] bg-cover bg-center brightness-75 saturate-50" />
+          <div className="absolute inset-0 bg-gradient-to-b from-navy-950/50 via-navy-950/45 to-navy-950/80" />
           {/* The soft white curve the photo fades into. */}
           <div className="absolute -bottom-16 -left-[10%] h-28 w-[120%] rounded-[50%] bg-background blur-xl" />
         </div>

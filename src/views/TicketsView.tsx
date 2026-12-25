@@ -12,12 +12,15 @@ import { InlineMessage } from '@/components/shared/InlineMessage';
 import { PageContainer, PageHeading } from '@/components/shared/PageContainer';
 import { TicketHeaderBand } from '@/components/ticket/TicketHeaderBand';
 import { TicketQr } from '@/components/ticket/TicketQr';
+import { RescuePanel } from '@/components/ticket/RescuePanel';
+import { ReviewForm, ShareList } from '@/components/ticket/GroupAndReview';
 import { useAuth } from '@/context/AuthContext';
 import { useAsync } from '@/hooks/useAsync';
 import { formatDate, formatMoney, formatTime } from '@/lib/format';
 import { redirectToGateway } from '@/lib/payment';
+import { isOffline, loadOffline, saveOffline } from '@/lib/offline';
 
-function BookingCard({ b }: { b: BookingRow }) {
+function BookingCard({ b, token, onMoved }: { b: BookingRow; token: string | null; onMoved: () => void }) {
   return (
     <Card>
       <TicketHeaderBand
@@ -25,7 +28,11 @@ function BookingCard({ b }: { b: BookingRow }) {
         subtitle={`${b.providerName}${b.departsAt ? ` · ${formatDate(b.departsAt)} · ${formatTime(b.departsAt)}` : ''}`}
         right={<><p className="font-mono font-bold">{b.reference}</p><p className="text-navy-100/70">{formatMoney(b.total)}</p></>}
       />
-      {b.status === 'confirmed' ? (
+      {b.cancelledByOperator ? (
+        <RescuePanel bookingId={b.bookingId} token={token} onMoved={onMoved} />
+      ) : b.status === 'pending_payment' && b.shares?.length ? (
+        <ShareList shares={b.shares} payBy={b.payBy} />
+      ) : b.status === 'confirmed' ? (
         <ul className="grid gap-4 p-5 sm:grid-cols-2">
           {b.tickets.map((t) => (
             <li key={t.ticketId} className="flex flex-col items-center gap-2 rounded-xl border border-slate-100 p-4">
@@ -41,6 +48,7 @@ function BookingCard({ b }: { b: BookingRow }) {
           {b.gateway && <Button variant="brand" onClick={() => redirectToGateway(b.gateway!)}>Continue payment</Button>}
         </div>
       )}
+      {b.status === 'confirmed' && !b.reviewed && !!b.departsAt && new Date(b.departsAt) <= new Date() && b.tickets.some((t) => t.status === 'redeemed') && <ReviewForm reference={b.reference} token={token} />}
     </Card>
   );
 }
@@ -49,7 +57,26 @@ function BookingCard({ b }: { b: BookingRow }) {
 export default function TicketsView() {
   const { user, token, ready } = useAuth();
   const router = useRouter();
-  const { data: mine, loading, error } = useAsync(() => myBookings(token), [user?.id, token], !!user);
+  const [moved, setMoved] = useState(0); // bumped after a rebooking, to read the new tickets
+  const [savedCopy, setSavedCopy] = useState(false);
+  const { data: mine, loading, error } = useAsync(
+    () =>
+      myBookings(token).then(
+        (rows) => {
+          saveOffline(`tickets.${user!.id}`, rows);
+          setSavedCopy(false);
+          return rows;
+        },
+        (e) => {
+          const rows = isOffline(e) ? loadOffline<BookingRow[]>(`tickets.${user!.id}`) : null;
+          if (!rows) throw e;
+          setSavedCopy(true);
+          return rows;
+        },
+      ),
+    [user?.id, token, moved],
+    !!user,
+  );
   const [found, setFound] = useState<BookingRow[]>([]);
   const [reference, setReference] = useState('');
   const [phone, setPhone] = useState('');
@@ -92,10 +119,11 @@ export default function TicketsView() {
         </form>
       </Card>
 
+      {savedCopy && <InlineMessage tone="warning" className="mt-5">No connection. Showing the tickets saved on this device; their QR codes work at the gate.</InlineMessage>}
       {loading && <Skeleton className="mt-5 h-28 bg-white shadow-card" />}
       {error && <InlineMessage tone="error" className="mt-5">{error}</InlineMessage>}
       {!loading && !error && rows.length === 0 && <p className="mt-6 text-center text-sm text-slate-500">No bookings on this account yet.</p>}
-      <div className="mt-5 flex flex-col gap-4">{rows.map((b) => <BookingCard key={b.reference} b={b} />)}</div>
+      <div className="mt-5 flex flex-col gap-4">{rows.map((b) => <BookingCard key={b.reference} b={b} token={token} onMoved={() => setMoved((n) => n + 1)} />)}</div>
     </PageContainer>
   );
 }

@@ -5,6 +5,7 @@ import { useState } from 'react';
 import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
+import { ListingTrust } from '@/components/results/ListingTrust';
 import SeatPicker from '@/components/seats/SeatPicker';
 import { ModeIcon, ClockIcon, ChevronRightIcon } from '@/components/icons';
 import { formatDate, formatDuration, formatMoney, formatTime } from '@/lib/format';
@@ -41,6 +42,7 @@ function RouteTimes({ offer }: { offer: Offer }) {
 export default function OfferCard({ offer, passengers = 1, onSelect }: OfferCardProps) {
   const names = useOfferNames(offer);
   const [picking, setPicking] = useState(false);
+  const [details, setDetails] = useState(false);
   const seated = offer.hasReservedSeating;
   const soldPct = Math.round(((offer.capacity - offer.seatsAvailable) / offer.capacity) * 100);
   const almostGone = offer.seatsAvailable > 0 && offer.seatsAvailable <= Math.max(4, Math.round(offer.capacity * 0.08));
@@ -91,6 +93,12 @@ export default function OfferCard({ offer, passengers = 1, onSelect }: OfferCard
 
         {almostGone && <Badge variant="warning" className="w-fit self-start text-[11px] text-brand-amber ring-1 ring-inset ring-amber-200 sm:self-center">Only {offer.seatsAvailable} left · {soldPct}% booked</Badge>}
       </Card>
+      {offer.serviceId && (
+        <Button variant="link" size="sm" className="h-auto self-start px-1" aria-expanded={details} onClick={() => setDetails((v) => !v)}>
+          {details ? 'Hide' : 'Photos, punctuality and reviews'}
+        </Button>
+      )}
+      {details && offer.serviceId && <ListingTrust serviceId={offer.serviceId} />}
       {picking && <SeatPicker offer={offer} passengers={passengers} onClose={() => setPicking(false)} onConfirm={(seats) => onSelect(offer, passengers, seats)} />}
     </div>
   );

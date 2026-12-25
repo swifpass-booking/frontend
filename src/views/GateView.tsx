@@ -1,12 +1,19 @@
 'use client';
 
 import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { NativeSelect } from '@/components/ui/native-select';
+import { FormField } from '@/components/shared/FormField';
+import { InlineMessage } from '@/components/shared/InlineMessage';
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
 import jsQR from 'jsqr';
-import { scanHistory, scanOccurrences, scanRedeem, scanStats } from '@/api/rest';
-import { ModeIcon } from '@/components/icons';
+import { scanHistory, scanOccurrences, scanStats } from '@/api/rest';
+import { useOfflineGate } from '@/hooks/useOfflineGate';
+import { isOffline, loadOffline, saveOffline } from '@/lib/offline';
+import { ArrowLeftIcon, CheckIcon, CloseIcon, ModeIcon } from '@/components/icons';
 import type { AuthUser } from '@/types/auth';
 import type { AdminOccurrenceRow } from '@/types/admin';
+import { cn } from '@/lib/utils';
 import type { RejectReason, ScanCounts, ScanEvent, ScanVerdict } from '@/types/gate';
 
 /**
@@ -22,16 +29,7 @@ import type { RejectReason, ScanCounts, ScanEvent, ScanVerdict } from '@/types/g
  * signed manifest in a later pass.
  */
 
-const C = {
-  ink: '#0F1620',
-  panel: '#17212E',
-  edge: '#24303F',
-  paper: '#E9E3D5',
-  dim: '#6B7A8D',
-  jade: '#35B98A',
-  amber: '#E4A13B',
-  crimson: '#C6403C',
-};
+const CARD = 'rounded-2xl border border-slate-200 bg-white shadow-card';
 
 const REJECT_COPY: Record<RejectReason, string> = {
   unknown_code: 'This code was not issued by Swiftpass.',
@@ -47,46 +45,30 @@ function clockOf(iso: string): string {
   ).padStart(2, '0')}`;
 }
 
-function Stat({ label, value, tone }: { label: string; value: number; tone?: string }) {
+function Stat({ label, value, tone = 'text-navy-950' }: { label: string; value: number; tone?: string }) {
   return (
     <div className="flex flex-col gap-1">
-      <span className="text-[10px] uppercase tracking-[0.18em]" style={{ color: C.dim }}>
-        {label}
-      </span>
-      <span className="font-mono tabular-nums leading-none" style={{ color: tone || C.paper, fontSize: 34, letterSpacing: '-0.02em' }}>
-        {value}
-      </span>
+      <span className="text-xs font-semibold uppercase tracking-wide text-slate-400">{label}</span>
+      <span className={cn('text-3xl font-extrabold tabular-nums', tone)}>{value}</span>
     </div>
   );
 }
 
 function ScanRow({ e }: { e: ScanEvent }) {
-  const tone = e.accepted ? C.jade : C.crimson;
   return (
-    <div
-      className="grid items-center gap-3 px-3 py-2 border-b"
-      style={{ gridTemplateColumns: '16px 1fr auto', borderColor: C.edge }}
-    >
-      <span className="font-mono text-[13px]" style={{ color: tone }}>
-        {e.accepted ? '✓' : '✕'}
-      </span>
+    <div className="grid grid-cols-[16px_1fr_auto] items-center gap-3 border-b border-slate-100 px-4 py-2 last:border-b-0">
+      {e.accepted ? <CheckIcon className="size-4 text-emerald-600" /> : <CloseIcon className="size-4 text-red-600" />}
       <div className="min-w-0">
-        <div className="text-[13px] truncate" style={{ color: C.paper }}>
-          {e.passengerName || 'Unknown ticket'}
-        </div>
-        <div className="text-[11px] truncate" style={{ color: C.dim }}>
+        <div className="truncate text-sm font-semibold text-navy-950">{e.passengerName || 'Unknown ticket'}</div>
+        <div className="truncate text-xs text-slate-400">
           {e.accepted ? e.tripTitle : e.message}
           {e.zoneLabel ? ` · ${e.zoneLabel}` : ''}
           {e.scannedBy ? ` · ${e.scannedBy}` : ''}
         </div>
       </div>
       <div className="text-right">
-        <div className="font-mono text-[12px]" style={{ color: C.paper }}>
-          {clockOf(e.decidedAt)}
-        </div>
-        <div className="text-[10px] uppercase tracking-wider" style={{ color: C.dim }}>
-          {e.gate}
-        </div>
+        <div className="text-xs font-semibold tabular-nums text-navy-950">{clockOf(e.decidedAt)}</div>
+        <div className="text-[10px] uppercase tracking-wide text-slate-400">{e.gate}</div>
       </div>
     </div>
   );
@@ -127,15 +109,18 @@ export default function GateBoard({ user, token, onBack, onSignIn, backLabel = '
   useEffect(() => {
     if (!isStaff) return;
     scanOccurrences(token)
-      .then((res) => setOccurrences(res.occurrences))
-      .catch((err) => setError((err as Error).message));
+      .then((res) => {
+        setOccurrences(res.occurrences);
+        saveOffline('events', res.occurrences);
+      })
+      .catch((err) => (isOffline(err) ? setOccurrences(loadOffline<AdminOccurrenceRow[]>('events') ?? []) : setError((err as Error).message)));
   }, [isStaff, token]);
 
   const refreshStats = useCallback(
     (occId: string) => {
       scanStats(occId, token)
         .then(setCounts)
-        .catch((err) => setError((err as Error).message));
+        .catch((err) => !isOffline(err) && setError((err as Error).message));
     },
     [token]
   );
@@ -144,7 +129,7 @@ export default function GateBoard({ user, token, onBack, onSignIn, backLabel = '
     (occId: string) => {
       scanHistory(occId, token)
         .then((res) => setFeed(res.scans))
-        .catch((err) => setError((err as Error).message));
+        .catch((err) => !isOffline(err) && setError((err as Error).message));
     },
     [token]
   );
@@ -163,12 +148,15 @@ export default function GateBoard({ user, token, onBack, onSignIn, backLabel = '
     return () => clearInterval(id);
   }, [occurrenceId, refreshStats, refreshFeed]);
 
+  const offline = useOfflineGate(occurrenceId, token);
+
   const handleCode = useCallback(
     async (code: string) => {
       if (busyRef.current || !code) return;
       busyRef.current = true;
       try {
-        const result = await scanRedeem(code, occurrenceId, gate, token);
+        const result = await offline.redeem(code, gate);
+        setError('');
         setVerdict(result);
         refreshStats(occurrenceId);
         refreshFeed(occurrenceId);
@@ -183,7 +171,7 @@ export default function GateBoard({ user, token, onBack, onSignIn, backLabel = '
         }, 1800);
       }
     },
-    [occurrenceId, gate, token, refreshStats, refreshFeed]
+    [occurrenceId, gate, token, offline.redeem, refreshStats, refreshFeed]
   );
 
   // The camera loop keeps calling the `tick` it started with, so it must reach the latest handler (current event and gate) through a ref.
@@ -208,30 +196,45 @@ export default function GateBoard({ user, token, onBack, onSignIn, backLabel = '
     rafRef.current = requestAnimationFrame(tick);
   }, []);
 
-  async function startCamera() {
-    setCameraError('');
-    try {
-      const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } });
-      streamRef.current = stream;
-      if (videoRef.current) {
-        videoRef.current.srcObject = stream;
-        await videoRef.current.play();
-      }
-      setCameraOn(true);
-      rafRef.current = requestAnimationFrame(tick);
-    } catch (err) {
-      setCameraError((err as Error).message || 'Could not access the camera.');
-    }
-  }
+  // Bumped by every start and stop, so a permission answer that arrives after the page was left releases the camera.
+  const runRef = useRef(0);
 
   function stopCamera() {
+    runRef.current += 1;
     if (rafRef.current) cancelAnimationFrame(rafRef.current);
     streamRef.current?.getTracks().forEach((t) => t.stop());
     streamRef.current = null;
     setCameraOn(false);
   }
 
-  useEffect(() => () => stopCamera(), []);
+  async function startCamera() {
+    stopCamera();
+    const run = runRef.current;
+    setCameraError('');
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } });
+      if (run !== runRef.current) {
+        stream.getTracks().forEach((t) => t.stop());
+        return;
+      }
+      streamRef.current = stream;
+      if (videoRef.current) {
+        videoRef.current.srcObject = stream;
+        await videoRef.current.play();
+      }
+      if (run !== runRef.current) return;
+      setCameraOn(true);
+      rafRef.current = requestAnimationFrame(tick);
+    } catch (err) {
+      if (run === runRef.current) setCameraError((err as Error).message || 'Could not access the camera.');
+    }
+  }
+
+  // Opening the scanner asks for the camera straight away; leaving it releases the camera.
+  useEffect(() => {
+    if (isStaff) startCamera();
+    return stopCamera;
+  }, [isStaff]);
 
   function submitManual(e: FormEvent) {
     e.preventDefault();
@@ -259,110 +262,86 @@ export default function GateBoard({ user, token, onBack, onSignIn, backLabel = '
   }
 
   const selected = occurrences.find((o) => o.id === occurrenceId);
-  const tone = verdict ? (verdict.accepted ? C.jade : C.crimson) : null;
 
   return (
-    <div style={{ background: C.ink, minHeight: embedded ? undefined : '100vh', borderRadius: embedded ? 16 : undefined }}>
+    <div>
       {!embedded && (
-        <div className="flex items-center justify-between border-b px-4 py-2.5 sm:px-6" style={{ borderColor: C.edge }}>
-          <button onClick={onBack} className="text-sm font-semibold" style={{ color: C.dim }}>
-            ← {backLabel}
-          </button>
-          <span className="text-xs font-semibold" style={{ color: C.dim }}>
-            {user?.fullName} · Operator console
-          </span>
+        <div className="flex items-center justify-between border-b border-slate-200 bg-white px-4 py-2.5 sm:px-6">
+          <Button variant="link" onClick={onBack}>
+            <ArrowLeftIcon /> {backLabel}
+          </Button>
+          <span className="text-xs font-semibold text-slate-400">{user?.fullName} · Operator console</span>
         </div>
       )}
 
-      <div className="mx-auto max-w-5xl px-4 py-6 sm:px-6">
-        <div className="mb-5 flex flex-wrap items-end gap-4">
-          <div>
-            <label className="mb-1 block text-[10px] uppercase tracking-wide" style={{ color: C.dim }}>
-              Occurrence
-            </label>
-            <select
-              value={occurrenceId}
-              onChange={(e) => setOccurrenceId(e.target.value)}
-              className="rounded-lg px-3 py-2 text-sm font-semibold"
-              style={{ background: C.panel, color: C.paper, border: `1px solid ${C.edge}` }}
-            >
+      <div className={cn(!embedded && 'mx-auto max-w-6xl px-4 py-8 sm:px-6')}>
+        <div className="mb-6 flex flex-wrap items-end gap-4">
+          <FormField label="Occurrence" className="w-full sm:w-80">
+            <NativeSelect value={occurrenceId} onChange={(e) => setOccurrenceId(e.target.value)}>
               <option value="">All events (accept any valid ticket)</option>
               {occurrences.map((o) => (
                 <option key={o.id} value={o.id}>
                   {o.title} · {new Date(o.departsAt).toLocaleString()}
                 </option>
               ))}
-            </select>
-          </div>
-          <div>
-            <label className="mb-1 block text-[10px] uppercase tracking-wide" style={{ color: C.dim }}>
-              Gate label
-            </label>
-            <input
-              value={gate}
-              onChange={(e) => setGate(e.target.value)}
-              className="w-32 rounded-lg px-3 py-2 text-sm font-semibold"
-              style={{ background: C.panel, color: C.paper, border: `1px solid ${C.edge}` }}
-            />
-          </div>
+            </NativeSelect>
+          </FormField>
+          <FormField label="Gate label" className="w-32">
+            <Input value={gate} onChange={(e) => setGate(e.target.value)} />
+          </FormField>
           {selected && (
-            <div className="flex items-center gap-2 text-sm" style={{ color: C.dim }}>
+            <div className="flex h-10 items-center gap-2 text-sm text-slate-500">
               <ModeIcon mode={selected.mode} className="h-4 w-4" width={16} height={16} />
               {selected.providerName}
             </div>
           )}
         </div>
 
-        {error && (
-          <p className="mb-4 text-sm font-semibold" style={{ color: C.crimson }}>
-            {error}
-          </p>
-        )}
+        <div className="-mt-3 mb-4 flex flex-wrap items-center gap-2 text-xs text-slate-500">
+          <span>
+            {!occurrenceId
+              ? 'To scan without a connection, choose one event: its ticket list is then saved on this device.'
+              : offline.saved
+                ? `${offline.saved.count} tickets saved for offline scanning, as of ${clockOf(offline.saved.at)}. Later sales and refunds are not in it.`
+                : 'Ticket list not saved yet: this event needs a connection.'}
+          </span>
+          {occurrenceId && (
+            <Button variant="link" size="sm" className="h-auto" onClick={() => offline.sync()}>
+              Sync now
+            </Button>
+          )}
+        </div>
+        {offline.waiting > 0 && <InlineMessage tone="warning" className="mb-4">{offline.waiting} offline scans waiting to upload. They are sent when the connection is back.</InlineMessage>}
+
+        {error && <p className="mb-4 text-sm font-semibold text-red-600">{error}</p>}
 
         <div className="grid gap-6 lg:grid-cols-[1fr_360px]">
           <div>
-            <div
-              className="relative overflow-hidden rounded-2xl"
-              style={{ background: C.panel, border: `1px solid ${C.edge}`, aspectRatio: '4/3' }}
-            >
+            <div className={cn(CARD, 'relative aspect-[4/3] overflow-hidden')}>
               <video ref={videoRef} className="h-full w-full object-cover" muted playsInline />
               <canvas ref={canvasRef} className="hidden" />
 
               {!cameraOn && (
                 <div className="absolute inset-0 flex flex-col items-center justify-center gap-3">
-                  <button
-                    onClick={startCamera}
-                    className="rounded-xl px-5 py-2.5 text-sm font-bold text-white"
-                    style={{ background: C.jade }}
-                  >
-                    Start camera
-                  </button>
-                  {cameraError && (
-                    <p className="max-w-xs text-center text-xs" style={{ color: C.crimson }}>
-                      {cameraError}
-                    </p>
-                  )}
+                  <Button onClick={startCamera}>Start camera</Button>
+                  {cameraError && <p className="max-w-xs text-center text-xs text-red-600">{cameraError}</p>}
                 </div>
               )}
 
               {cameraOn && (
                 <>
                   <div className="pointer-events-none absolute inset-0 grid place-items-center">
-                    <div className="h-56 w-56 rounded-2xl" style={{ border: `2px solid ${C.paper}99` }} />
+                    <div className="h-56 w-56 rounded-2xl border-2 border-white/60" />
                   </div>
-                  <button
-                    onClick={stopCamera}
-                    className="absolute right-3 top-3 rounded-lg px-3 py-1.5 text-xs font-bold"
-                    style={{ background: `${C.ink}CC`, color: C.paper }}
-                  >
+                  <Button variant="outline" size="sm" onClick={stopCamera} className="absolute right-3 top-3">
                     Stop
-                  </button>
+                  </Button>
                 </>
               )}
 
               {verdict && (
-                <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 p-6 text-center" style={{ background: `${tone}EE` }}>
-                  <span className="text-5xl text-white">{verdict.accepted ? '✓' : '✕'}</span>
+                <div className={cn('absolute inset-0 flex flex-col items-center justify-center gap-2 p-6 text-center', verdict.accepted ? 'bg-emerald-600/95' : 'bg-red-600/95')}>
+                  {verdict.accepted ? <CheckIcon className="size-12 text-white" /> : <CloseIcon className="size-12 text-white" />}
                   <p className="text-xl font-bold text-white">{verdict.accepted ? 'ADMITTED' : 'REJECTED'}</p>
                   <p className="text-sm text-white/90">
                     {verdict.passengerName || (verdict.reason && REJECT_COPY[verdict.reason]) || verdict.message}
@@ -374,47 +353,41 @@ export default function GateBoard({ user, token, onBack, onSignIn, backLabel = '
             </div>
 
             <form onSubmit={submitManual} className="mt-4 flex gap-2">
-              <input
+              <Input
                 value={manualCode}
                 onChange={(e) => setManualCode(e.target.value)}
                 placeholder="Enter code manually (e.g. SWP1.xxxx) — camera fallback"
-                className="flex-1 rounded-lg px-3 py-2 text-sm"
-                style={{ background: C.panel, color: C.paper, border: `1px solid ${C.edge}` }}
+                aria-label="Ticket code"
+                className="flex-1"
               />
-              <button
-                type="submit"
-                className="rounded-lg px-4 py-2 text-sm font-bold"
-                style={{ background: C.edge, color: C.paper }}
-              >
+              <Button type="submit" variant="outline">
                 Redeem
-              </button>
+              </Button>
             </form>
           </div>
 
-          <div>
-            <p className="mb-2 text-[11px] uppercase tracking-wide" style={{ color: C.dim }}>
-              {occurrenceId ? 'Totals for this event' : 'Totals across all events'}
-            </p>
-            <div className="mb-4 flex justify-between rounded-2xl p-4" style={{ background: C.panel, border: `1px solid ${C.edge}` }}>
-              <Stat label="Issued" value={counts.issued} />
-              <Stat label="Admitted" value={counts.redeemed} tone={C.jade} />
-              <Stat label="Remaining" value={counts.issued - counts.redeemed - counts.void} tone={C.amber} />
-            </div>
-
-            <div className="rounded-2xl" style={{ background: C.panel, border: `1px solid ${C.edge}` }}>
-              <div className="px-3 py-2 text-[11px] font-semibold uppercase tracking-wide" style={{ color: C.dim, borderBottom: `1px solid ${C.edge}` }}>
-                Scan history · all gates
+          <div className="flex flex-col gap-6">
+            <section className={cn(CARD, 'p-5')}>
+              <h2 className="mb-4 text-lg font-medium tracking-tight text-navy-950">
+                {occurrenceId ? 'Totals for this event' : 'Totals across all events'}
+              </h2>
+              <div className="flex justify-between">
+                <Stat label="Issued" value={counts.issued} />
+                <Stat label="Admitted" value={counts.redeemed} tone="text-emerald-600" />
+                <Stat label="Remaining" value={counts.issued - counts.redeemed - counts.void} tone="text-amber-600" />
               </div>
+            </section>
+
+            <section className={cn(CARD, 'overflow-hidden')}>
+              <h2 className="border-b border-slate-200 px-5 py-4 text-lg font-medium tracking-tight text-navy-950">Scan history · all gates</h2>
               <div className="max-h-96 overflow-y-auto">
                 {feed.length === 0 ? (
-                  <p className="p-4 text-sm" style={{ color: C.dim }}>
-                    No scans yet — start the camera or enter a code.
-                  </p>
+                  <p className="px-5 py-4 text-sm text-slate-400">No scans yet — start the camera or enter a code.</p>
                 ) : (
                   feed.map((e, i) => <ScanRow key={i} e={e} />)
                 )}
               </div>
-            </div>
+            </section>
           </div>
         </div>
       </div>

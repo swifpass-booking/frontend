@@ -5,7 +5,7 @@ export function Logo({ className, size = 32, href = '/' }: { className?: string;
   const inner = (
     <>
       {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src="/logo.png" alt="" width={size} height={size} className="object-contain" />
+      <img src="/logo.png" alt="" width={size} height={size} className="rounded-lg bg-white object-contain p-0.5" />
       Swiftpass
     </>
   );

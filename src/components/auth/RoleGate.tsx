@@ -3,20 +3,18 @@
 import { useEffect } from 'react';
 import { usePathname, useRouter } from 'next/navigation';
 import { useAuth } from '@/context/AuthContext';
-import { useEmbedded } from '@/hooks/useEmbedded';
 
-/** Which app you get depends on who you are: admins and gate staff never see the traveller site (outside the admin's own storefront frame). */
+/** Which app you get depends on who you are: gate staff never see the traveller site. */
 export function RoleGate({ children }: { children: React.ReactNode }) {
   const { user, ready } = useAuth();
   const router = useRouter();
   const pathname = usePathname();
-  const embedded = useEmbedded();
-  const home = user?.role === 'admin' ? '/admin' : user?.role === 'operator_staff' || user?.role === 'gate_agent' ? '/ops' : null;
-  const blocked = !!home && !embedded;
+  const home = user?.role === 'operator_staff' || user?.role === 'gate_agent' ? '/ops' : null;
+  const blocked = !!home;
 
   useEffect(() => {
-    if (ready && blocked && home && !pathname.startsWith('/payment')) router.replace(home);
-  }, [ready, blocked, home, pathname, router]);
+    if (ready && home && !pathname.startsWith('/payment')) router.replace(home);
+  }, [ready, home, pathname, router]);
 
   if (!ready || (blocked && !pathname.startsWith('/payment'))) return <div className="min-h-screen bg-slate-50" />;
   return <>{children}</>;

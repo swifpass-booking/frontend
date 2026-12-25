@@ -38,6 +38,7 @@ export interface Zone {
 export interface Offer {
   offerId: string;
   occurrenceId: string;
+  serviceId?: string;
   mode: TravelMode;
   title: string;
   /** Devanagari title, when the catalog has one (events). */
@@ -107,6 +108,7 @@ export interface SearchCriteria {
 export type PaymentMethod = 'esewa' | 'khalti' | 'fonepay' | 'stripe' | 'card';
 
 export interface Ticket {
+  status?: string;
   ticketId: string;
   passengerName: string;
   code: string;

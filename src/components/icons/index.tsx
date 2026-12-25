@@ -1,164 +1,78 @@
 'use client';
 
-import type { ReactElement } from 'react';
-// Small inline SVG icon set — no external icon package needed.
-import type { SVGProps } from 'react';
+import type { ReactElement, SVGProps } from 'react';
+import { HugeiconsIcon, type IconSvgElement } from '@hugeicons/react';
+import {
+  Airplane01Icon as HugeAirplane01Icon,
+  ArrowDown01Icon as HugeArrowDown01Icon,
+  ArrowLeft01Icon as HugeArrowLeft01Icon,
+  ArrowLeft02Icon as HugeArrowLeft02Icon,
+  ArrowRight01Icon as HugeArrowRight01Icon,
+  BedIcon as HugeBedIcon,
+  Building03Icon as HugeBuilding03Icon,
+  Building06Icon as HugeBuilding06Icon,
+  Bus01Icon as HugeBus01Icon,
+  Calendar03Icon as HugeCalendar03Icon,
+  Cancel01Icon as HugeCancel01Icon,
+  Clock01Icon as HugeClock01Icon,
+  DashboardSquare01Icon as HugeDashboardSquare01Icon,
+  Globe02Icon as HugeGlobe02Icon,
+  Location01Icon as HugeLocation01Icon,
+  Logout03Icon as HugeLogout03Icon,
+  Menu01Icon as HugeMenu01Icon,
+  Mic01Icon as HugeMic01Icon,
+  MoreVerticalIcon as HugeMoreVerticalIcon,
+  PencilEdit02Icon as HugePencilEdit02Icon,
+  QrCodeIcon as HugeQrCodeIcon,
+  Search01Icon as HugeSearch01Icon,
+  SecurityCheckIcon as HugeSecurityCheckIcon,
+  SentIcon as HugeSentIcon,
+  SidebarLeftIcon as HugeSidebarLeftIcon,
+  Tick02Icon as HugeTick02Icon,
+  Ticket01Icon as HugeTicket01Icon,
+  Train01Icon as HugeTrain01Icon,
+  UserMultiple02Icon as HugeUserMultiple02Icon,
+} from '@hugeicons/core-free-icons';
 import type { TravelMode } from '@/types/domain';
 
-type IconProps = SVGProps<SVGSVGElement>;
+/** Every icon in the app comes from here (hugeicons.com, free stroke set). */
+type IconProps = Omit<SVGProps<SVGSVGElement>, 'ref' | 'strokeWidth'>;
 
-const base: IconProps = {
-  fill: 'none',
-  stroke: 'currentColor',
-  strokeWidth: 1.8,
-  strokeLinecap: 'round',
-  strokeLinejoin: 'round',
-};
+const icon = (svg: IconSvgElement) =>
+  function Icon(props: IconProps) {
+    return <HugeiconsIcon icon={svg} strokeWidth={1.8} aria-hidden {...props} />;
+  };
 
-function PlaneIcon(props: IconProps) {
-  return (
-    <svg viewBox="0 0 24 24" {...base} {...props}>
-      <path d="M10.5 20.5l1.5-4.5-7-2.5 1-2 8 1 3.5-6.5c.4-.7 1.4-.9 2.1-.4.5.4.7 1.1.4 1.7L16.5 14.5l1 8-2-1-2-4-3 3v0z" />
-    </svg>
-  );
-}
-function BusIcon(props: IconProps) {
-  return (
-    <svg viewBox="0 0 24 24" {...base} {...props}>
-      <rect x="4" y="4" width="16" height="12" rx="2" />
-      <path d="M4 12h16M8 16v2M16 16v2" />
-      <circle cx="8" cy="18.5" r="1.2" />
-      <circle cx="16" cy="18.5" r="1.2" />
-    </svg>
-  );
-}
-function TrainIcon(props: IconProps) {
-  return (
-    <svg viewBox="0 0 24 24" {...base} {...props}>
-      <rect x="6" y="3" width="12" height="14" rx="3" />
-      <path d="M6 12h12M9 17l-2 4M15 17l2 4" />
-      <circle cx="9.5" cy="8.5" r="0.6" fill="currentColor" />
-      <circle cx="14.5" cy="8.5" r="0.6" fill="currentColor" />
-    </svg>
-  );
-}
-export function TicketIcon(props: IconProps) {
-  return (
-    <svg viewBox="0 0 24 24" {...base} {...props}>
-      <path d="M3 9a2 2 0 002-2V6a1 1 0 011-1h12a1 1 0 011 1v1a2 2 0 000 4v1a2 2 0 000 4v1a1 1 0 01-1 1H6a1 1 0 01-1-1v-1a2 2 0 002-2" />
-      <path d="M9 5v14" strokeDasharray="2.5 2.5" />
-    </svg>
-  );
-}
-export function SearchIcon(props: IconProps) {
-  return (
-    <svg viewBox="0 0 24 24" {...base} {...props}>
-      <circle cx="11" cy="11" r="7" />
-      <path d="M21 21l-4.3-4.3" />
-    </svg>
-  );
-}
-export function CalendarIcon(props: IconProps) {
-  return (
-    <svg viewBox="0 0 24 24" {...base} {...props}>
-      <rect x="3" y="5" width="18" height="16" rx="2" />
-      <path d="M3 10h18M8 3v4M16 3v4" />
-    </svg>
-  );
-}
-export function UsersIcon(props: IconProps) {
-  return (
-    <svg viewBox="0 0 24 24" {...base} {...props}>
-      <circle cx="9" cy="8" r="3" />
-      <path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6M16 8a3 3 0 110-6M14 14c2.7 0 6 1.6 6 4.5V20" />
-    </svg>
-  );
-}
-export function CheckIcon(props: IconProps) {
-  return (
-    <svg viewBox="0 0 24 24" {...base} {...props}>
-      <path d="M20 6L9 17l-5-5" />
-    </svg>
-  );
-}
-export function ChevronRightIcon(props: IconProps) {
-  return (
-    <svg viewBox="0 0 24 24" {...base} {...props}>
-      <path d="M9 6l6 6-6 6" />
-    </svg>
-  );
-}
-export function ShieldIcon(props: IconProps) {
-  return (
-    <svg viewBox="0 0 24 24" {...base} {...props}>
-      <path d="M12 3l7 3v6c0 4.5-3 8-7 9-4-1-7-4.5-7-9V6l7-3z" />
-      <path d="M9 12l2 2 4-4" />
-    </svg>
-  );
-}
-export function ClockIcon(props: IconProps) {
-  return (
-    <svg viewBox="0 0 24 24" {...base} {...props}>
-      <circle cx="12" cy="12" r="9" />
-      <path d="M12 7v5l3.5 2" />
-    </svg>
-  );
-}
-export function MapPinIcon(props: IconProps) {
-  return (
-    <svg viewBox="0 0 24 24" {...base} {...props}>
-      <path d="M12 21s7-6.6 7-11.5A7 7 0 105 9.5C5 14.4 12 21 12 21z" />
-      <circle cx="12" cy="9.5" r="2.3" />
-    </svg>
-  );
-}
-export function MenuIcon(props: IconProps) {
-  return (
-    <svg viewBox="0 0 24 24" {...base} {...props}>
-      <path d="M4 7h16M4 12h16M4 17h16" />
-    </svg>
-  );
-}
-export function CloseIcon(props: IconProps) {
-  return (
-    <svg viewBox="0 0 24 24" {...base} {...props}>
-      <path d="M6 6l12 12M18 6L6 18" />
-    </svg>
-  );
-}
+const PlaneIcon = icon(HugeAirplane01Icon);
+const BusIcon = icon(HugeBus01Icon);
+const TrainIcon = icon(HugeTrain01Icon);
+const BedIcon = icon(HugeBedIcon);
+const BuildingIcon = icon(HugeBuilding03Icon);
 
-export function MicIcon(props: IconProps) {
-  return (
-    <svg viewBox="0 0 24 24" {...base} {...props}>
-      <rect x="9" y="3" width="6" height="11" rx="3" />
-      <path d="M5 11a7 7 0 0014 0M12 18v3M9 21h6" />
-    </svg>
-  );
-}
-
-export function SendIcon(props: IconProps) {
-  return (
-    <svg viewBox="0 0 24 24" {...base} {...props}>
-      <path d="M4 12l16-8-6 8 6 8-16-8z" />
-    </svg>
-  );
-}
-
-function BedIcon(props: IconProps) {
-  return (
-    <svg viewBox="0 0 24 24" {...base} {...props}>
-      <path d="M3 18V6M3 14h18v4M21 14v-2a3 3 0 00-3-3h-7v5M7 11.5a1.5 1.5 0 100-.01" />
-    </svg>
-  );
-}
-
-function BuildingIcon(props: IconProps) {
-  return (
-    <svg viewBox="0 0 24 24" {...base} {...props}>
-      <path d="M4 21V5l8-2v18M12 8h8v13M2 21h20M7.5 9h1M7.5 13h1M7.5 17h1M15.5 12h1M15.5 16h1" />
-    </svg>
-  );
-}
+export const TicketIcon = icon(HugeTicket01Icon);
+export const SearchIcon = icon(HugeSearch01Icon);
+export const CalendarIcon = icon(HugeCalendar03Icon);
+export const UsersIcon = icon(HugeUserMultiple02Icon);
+export const CheckIcon = icon(HugeTick02Icon);
+export const ChevronRightIcon = icon(HugeArrowRight01Icon);
+export const ChevronLeftIcon = icon(HugeArrowLeft01Icon);
+export const ChevronDownIcon = icon(HugeArrowDown01Icon);
+export const ArrowLeftIcon = icon(HugeArrowLeft02Icon);
+export const ShieldIcon = icon(HugeSecurityCheckIcon);
+export const ClockIcon = icon(HugeClock01Icon);
+export const MapPinIcon = icon(HugeLocation01Icon);
+export const MenuIcon = icon(HugeMenu01Icon);
+export const CloseIcon = icon(HugeCancel01Icon);
+export const MicIcon = icon(HugeMic01Icon);
+export const SendIcon = icon(HugeSentIcon);
+export const SidebarIcon = icon(HugeSidebarLeftIcon);
+export const NewChatIcon = icon(HugePencilEdit02Icon);
+export const DashboardIcon = icon(HugeDashboardSquare01Icon);
+export const QrIcon = icon(HugeQrCodeIcon);
+export const GlobeIcon = icon(HugeGlobe02Icon);
+export const LogoutIcon = icon(HugeLogout03Icon);
+export const MoreIcon = icon(HugeMoreVerticalIcon);
+export const CompanyIcon = icon(HugeBuilding06Icon);
 
 const MODE_ICONS: Record<TravelMode, (props: IconProps) => ReactElement> = {
   air: PlaneIcon,

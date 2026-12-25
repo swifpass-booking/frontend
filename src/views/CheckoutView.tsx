@@ -31,7 +31,7 @@ import type { Offer, PassportDetails, PaymentMethod, Zone } from '@/types/domain
 function ZonePicker({ offer, zones, value, passengers, onChange }: { offer: Offer; zones: Zone[]; value: string; passengers: number; onChange: (id: string) => void }) {
   return (
     <div className="flex flex-col gap-2">
-      {[{ id: '', label: 'Standard', price: offer.price, seatsAvailable: offer.seatsAvailable }, ...zones].map((z) => {
+      {[{ id: '', label: 'Standard', price: offer.price, fee: offer.fees, seatsAvailable: offer.seatsAvailable }, ...zones].map((z) => {
         const soldOut = z.seatsAvailable < passengers;
         return (
           <label key={z.id} className={`flex items-center justify-between rounded-xl border px-3.5 py-3 text-sm ${value === z.id ? 'border-brand-blue bg-brand-blue/5' : 'border-slate-200'} ${soldOut ? 'opacity-40' : 'cursor-pointer'}`}>
@@ -39,7 +39,7 @@ function ZonePicker({ offer, zones, value, passengers, onChange }: { offer: Offe
               <input type="radio" name="zone" checked={value === z.id} disabled={soldOut} onChange={() => onChange(z.id)} className="accent-brand-blue" />
               {z.label}
             </span>
-            <span className="text-slate-500">{formatMoney(z.price)} each{soldOut && ' · sold out'}</span>
+            <span className="text-slate-500">{formatMoney({ ...z.price, amount: z.price.amount + z.fee.amount })} each, fees included{soldOut && ' · sold out'}</span>
           </label>
         );
       })}
@@ -79,6 +79,7 @@ function Checkout({ offer, passengers, seats, initialZone, account, token, buyer
   const [unverified, setUnverified] = useState<Record<number, boolean>>({}); // scans whose MRZ check digits failed: OCR likely misread a character
   const [payment, setPayment] = useState<PaymentMethod>('esewa');
   const [card, setCard] = useState({ number: '', expiry: '', cvc: '' });
+  const [split, setSplit] = useState(false);
   const [zoneId, setZoneId] = useState(initialZone);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
@@ -106,6 +107,8 @@ function Checkout({ offer, passengers, seats, initialZone, account, token, buyer
   const subtotal = seated ? seats.reduce((n, s) => n + s.price.amount, 0) : (zone?.price ?? offer.price).amount * passengers;
   const currency = offer.price.currency;
   const total = { amount: subtotal + fees, currency };
+  const canSplit = !!account && passengers > 1 && (payment === 'esewa' || payment === 'khalti');
+  const splitting = split && canSplit;
 
   async function handlePay() {
     setError('');
@@ -113,7 +116,7 @@ function Checkout({ offer, passengers, seats, initialZone, account, token, buyer
     try {
       const booking = await startPayment(
         { offer, passengers, seats, zone, names: form.names, phone: form.phone, email: form.email, payment, total },
-        { passports: international ? passports : undefined, card: payment === 'card' ? card : undefined, seats: seated ? seats.map((s) => s.label) : undefined, zoneId: zone?.id },
+        { passports: international ? passports : undefined, card: payment === 'card' ? card : undefined, seats: seated ? seats.map((s) => s.label) : undefined, zoneId: zone?.id, split: splitting || undefined },
         token,
         idempotencyKey.current,
         buyer?.guestKey,
@@ -155,7 +158,13 @@ function Checkout({ offer, passengers, seats, initialZone, account, token, buyer
           </SectionCard>
 
           <SectionCard title="Payment method">
-            <PaymentMethodPicker value={payment} onChange={setPayment}>{payment === 'card' && <CardFields card={card} onChange={setCard} />}</PaymentMethodPicker>
+            <PaymentMethodPicker value={payment} onChange={(m) => { setPayment(m); idempotencyKey.current = crypto.randomUUID(); }}>{payment === 'card' && <CardFields card={card} onChange={setCard} />}</PaymentMethodPicker>
+            {canSplit && (
+              <label className="mt-4 flex items-start gap-2.5 text-sm text-slate-600">
+                <input type="checkbox" checked={split} onChange={(e) => { setSplit(e.target.checked); idempotencyKey.current = crypto.randomUUID(); }} className="mt-1 accent-brand-blue" />
+                <span><b className="text-navy-950">Split the payment.</b> Each traveller pays their own seat from a link. Seats are held for up to 2 hours.</span>
+              </label>
+            )}
             <AgreeCheckbox checked={form.agreed} onChange={form.setAgreed} className="mt-5" />
             <p className="mt-4 flex items-center gap-1.5 text-xs text-slate-400"><ShieldIcon className="size-3.5" width={14} height={14} />Payment is protected — a duplicate tap never creates two bookings (idempotency key).</p>
           </SectionCard>
@@ -172,7 +181,7 @@ function Checkout({ offer, passengers, seats, initialZone, account, token, buyer
             {error && <InlineMessage tone="error" className="mt-4">{error}</InlineMessage>}
             <Button variant="brand" size="lg" disabled={!canConfirm || submitting} onClick={handlePay} className="mt-5 w-full">
               {submitting && <Spinner />}
-              {submitting ? 'Confirming…' : `Confirm and pay ${formatMoney(total)}`}
+              {submitting ? 'Confirming…' : splitting ? 'Hold seats and get payment links' : `Confirm and pay ${formatMoney(total)}`}
             </Button>
           </CardContent>
         </Card>
