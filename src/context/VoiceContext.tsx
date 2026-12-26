@@ -90,7 +90,7 @@ function toCriteria(s: VoiceSearch): SearchCriteria {
     from: isVenueMode(mode) ? '' : match(s.from),
     to: isVenueMode(mode) ? '' : match(s.to),
     city: isVenueMode(mode) ? match(s.to || s.from) : '',
-    date: s.date || new Date().toISOString().slice(0, 10),
+    date: s.date || new Date().toLocaleDateString('en-CA') /* local day, not UTC */,
     passengers: s.passengers || 1,
     offerIds: s.offerIds,
   };

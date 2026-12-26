@@ -2,10 +2,10 @@ import type { NextConfig } from 'next';
 
 const dev = process.env.NODE_ENV !== 'production';
 
-// Production is a static export served by nginx (which proxies /v1 to Django and /agent to the voice agent).
+// Production is a Node server (server-side rendering) behind nginx, which proxies /v1 to Django and /agent to the voice agent.
 // In `next dev` the same proxying is done here so the browser stays same-origin.
 const config: NextConfig = {
-  ...(dev ? {} : { output: 'export' as const }),
+  output: 'standalone',
   images: { unoptimized: true },
   reactStrictMode: true,
   ...(dev && {

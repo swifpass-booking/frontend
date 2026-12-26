@@ -25,7 +25,10 @@ export async function request<T>(path: string, { method = 'GET', body, token, gu
   if (guestKey) headers['X-Guest-Key'] = guestKey;
   Object.assign(headers, extra);
 
-  const res = await fetch(`/v1${path}`, {
+  // In the browser /v1 is same-origin (proxied); while rendering on the server there is no origin, so name the API.
+  const base = typeof window === 'undefined' ? `${process.env.API_UPSTREAM || 'http://localhost:8000'}/v1` : '/v1';
+  const res = await fetch(`${base}${path}`, {
+    cache: 'no-store',
     method,
     credentials: 'same-origin',
     headers,
@@ -275,10 +278,11 @@ export async function heldSeats(item: RawCartItem): Promise<SeatPick[] | undefin
 }
 
 /** Real backend search (POST /v1/search) — the same endpoint the voice agent's search_offers tool calls. */
-export async function searchOffersApi(c: SearchCriteria): Promise<Offer[]> {
+export async function searchOffersApi(c: SearchCriteria, headers?: Record<string, string>): Promise<Offer[]> {
   const isEvent = isVenueMode(c.mode);
   const res = await request<{ offers: RawOffer[] }>('/search', {
     method: 'POST',
+    headers,
     body: {
       legs: [{ from: isEvent ? '' : c.from || '', to: isEvent ? c.city || '' : c.to || '', date: c.date }],
       passengers: { adults: c.passengers || 1, children: 0, infants: 0 },
@@ -343,7 +347,7 @@ export const fetchCities = (mode: Offer['mode'], international = false) =>
   request<{ cities: string[] }>(`/places?mode=${encodeURIComponent(mode)}${international ? '&scope=international' : ''}`).then((r) => r.cities);
 
 /** Upcoming offers for the home page highlights, straight from the database. */
-export const fetchFeatured = () => request<{ offers: RawOffer[] }>('/featured').then((r) => r.offers.map(toOffer));
+export const fetchFeatured = (headers?: Record<string, string>) => request<{ offers: RawOffer[] }>('/featured', { headers }).then((r) => r.offers.map(toOffer));
 
 /** Ask the backend to confirm a gateway payment (it re-checks with eSewa/Khalti before issuing tickets). */
 export const verifyPayment = (params: { provider: 'esewa' | 'khalti' | 'fonepay' | 'stripe'; query?: Record<string, string>; data?: string; pidx?: string; sessionId?: string; failed?: boolean; ref?: string }) =>

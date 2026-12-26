@@ -1,9 +1,9 @@
 'use client';
 
+import { DatePicker } from '@/components/shared/DatePicker';
 import { useMemo, useState, type FormEvent } from 'react';
 import { fetchCities } from '@/api/rest';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
 import { NativeSelect } from '@/components/ui/native-select';
 import { FormField } from '@/components/shared/FormField';
 import { SearchIcon } from '@/components/icons';
@@ -45,7 +45,7 @@ export default function SearchWidget({ initial, onSearch, compact = false, bare 
   const [from, setFrom] = useState(initial?.from || '');
   const [to, setTo] = useState(initial?.to || '');
   const [city, setCity] = useState(initial?.city || '');
-  const [date, setDate] = useState(initial?.date || new Date().toISOString().slice(0, 10));
+  const [date, setDate] = useState(initial?.date || new Date().toLocaleDateString('en-CA') /* local day, not UTC */);
   const [passengers, setPassengers] = useState(initial?.passengers || 1);
   const [fieldsOpen, setFieldsOpen] = useState(!collapsible);
 
@@ -95,7 +95,7 @@ export default function SearchWidget({ initial, onSearch, compact = false, bare 
             </>
           )}
           <FormField label={t(stay ? 'Check-in' : 'Date')}>
-            <Input type="date" value={date} onChange={(e) => setDate(e.target.value)} />
+            <DatePicker value={date} onChange={setDate} />
           </FormField>
           <FormField label={t(mode === 'hall' ? 'Guests' : stay ? 'Rooms' : 'Travellers')}>
             <NativeSelect value={passengers} onChange={(e) => setPassengers(Number(e.target.value))}>

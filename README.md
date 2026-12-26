@@ -13,7 +13,7 @@ Staff sign in at `/admin` or `/ops`. These URLs are not linked from the travelle
 
 ## Stack
 
-- Next.js 16 (App Router, static export), React 19, TypeScript
+- Next.js 16 (App Router, server-side rendering), React 19, TypeScript
 - Tailwind CSS 4 + shadcn/ui (Radix primitives in `src/components/ui`), sonner toasts
 - Leaflet (maps), `qrcode` / `jsqr` (ticket QR), `tesseract.js` + `mrz` (passport scan)
 
@@ -37,7 +37,7 @@ npm run dev        # http://localhost:3000
 | Command | Does |
 | --- | --- |
 | `npm run dev` | Next dev server (Turbopack) |
-| `npm run build` | Typecheck and static export to `out/` |
+| `npm run build` | Typecheck and production build |
 | `npm run typecheck` | `tsc` only |
 
 ## Environment
@@ -67,7 +67,7 @@ Payment gateway returns land on `/payment/esewa`, `/payment/khalti`, `/payment/f
 
 ## Docker
 
-Multi-stage build: Next static export, then nginx serves `out/` and proxies `/v1` and `/agent`.
+Multi-stage build: Next standalone server renders pages; nginx in front serves static files and proxies `/v1` and `/agent`.
 
 ```bash
 docker build -t swiftpass-web --build-arg NEXT_PUBLIC_DEMO_CARD= .

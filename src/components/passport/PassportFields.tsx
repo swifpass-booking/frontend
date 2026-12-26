@@ -1,5 +1,6 @@
 'use client';
 
+import { DatePicker } from '@/components/shared/DatePicker';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { NativeSelect } from '@/components/ui/native-select';
@@ -26,8 +27,8 @@ export function PassportFields({ value, error, unverified, onChange, onScan }: P
       <div className="grid gap-3 sm:grid-cols-2">
         <FormField label="Passport number"><Input value={value.passportNumber} onChange={(e) => onChange({ passportNumber: e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, '') })} /></FormField>
         <FormField label="Nationality (3-letter)"><Input value={value.nationality} maxLength={3} placeholder="NPL" onChange={(e) => onChange({ nationality: e.target.value.toUpperCase().replace(/[^A-Z]/g, '') })} /></FormField>
-        <FormField label="Date of birth"><Input type="date" value={value.birthDate} onChange={(e) => onChange({ birthDate: e.target.value })} /></FormField>
-        <FormField label="Expiry date"><Input type="date" value={value.expiryDate} onChange={(e) => onChange({ expiryDate: e.target.value })} /></FormField>
+        <FormField label="Date of birth"><DatePicker value={value.birthDate} onChange={(birthDate) => onChange({ birthDate })} startMonth={new Date(1900, 0)} endMonth={new Date()} /></FormField>
+        <FormField label="Expiry date"><DatePicker value={value.expiryDate} onChange={(expiryDate) => onChange({ expiryDate })} startMonth={new Date()} endMonth={new Date(new Date().getFullYear() + 20, 11)} /></FormField>
         <FormField label="Sex">
           <NativeSelect value={value.sex} onChange={(e) => onChange({ sex: e.target.value as PassportDetails['sex'] })}>
             <option value="">Select</option>

@@ -1,7 +1,6 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import { fetchFeatured } from '@/api/rest';
 import SearchWidget from '@/components/search/SearchWidget';
 import ChatComposer from '@/components/agent/ChatComposer';
 import { FeaturedOffer } from '@/components/home/FeaturedOffer';
@@ -9,10 +8,10 @@ import { Destinations, Faq, PopularTrips, Promo, Statement, Stats, Stories } fro
 import { PageContainer } from '@/components/shared/PageContainer';
 import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { useAsync } from '@/hooks/useAsync';
 import { useVoice } from '@/context/VoiceContext';
 import { useTrip } from '@/context/TripContext';
 import { useT } from '@/context/LangContext';
+import type { Offer } from '@/types/domain';
 
 const PROMPTS = [
   'Plan a 3-day trip from Kathmandu to Pokhara under NPR 40,000',
@@ -20,11 +19,10 @@ const PROMPTS = [
   'Weekend jungle safari in Chitwan',
 ];
 
-export default function HomeView() {
+export default function HomeView({ featured }: { featured: Offer[] }) {
   const { search, openPlanner } = useTrip();
   const t = useT();
   const { send, start, stop, startOver, supported, phase, log } = useVoice();
-  const { data: featured } = useAsync(() => fetchFeatured().catch(() => []), []);
   const [draft, setDraft] = useState('');
   const [showAll, setShowAll] = useState(false);
   const [homeVoice, setHomeVoice] = useState(false); // the mic was tapped here, so the first sentence is taken on this screen
@@ -102,7 +100,7 @@ export default function HomeView() {
         </PageContainer>
       </section>
 
-      {!!featured?.length && (
+      {!!featured.length && (
         <PageContainer width="xl" className="pb-0 pt-4">
           <div className="mb-3 flex items-center justify-between">
             <h2 className="text-2xl font-medium tracking-tight text-navy-950">{t('Coming up')}</h2>

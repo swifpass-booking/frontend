@@ -1,5 +1,6 @@
 'use client';
 
+import { DatePicker } from '@/components/shared/DatePicker';
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { addPhoto, addTrip, deletePhoto, getTrip, listingPage, saveTrip, type LayoutZone, type ListingService, type Scope, type TripLayout } from '@/api/features';
 import { Button } from '@/components/ui/button';
@@ -17,7 +18,8 @@ const digits = (s: string) => s.replace(/\D/g, '');
 /** Add a trip on a service that already runs, or on a new route when `service` is null. */
 function TripForm({ scope, token, service, providers, onDone }: { scope: Scope; token: string | null; service: ListingService | null; providers: { modes: string[] }[]; onDone: (message: string) => void }) {
   const modes = (providers[0]?.modes ?? []).filter((m) => ['air', 'bus', 'rail'].includes(m));
-  const [when, setWhen] = useState('');
+  const [day, setDay] = useState('');
+  const [time, setTime] = useState('');
   const [price, setPrice] = useState('');
   const [capacity, setCapacity] = useState('');
   const [route, setRoute] = useState({ from: '', to: '', mode: modes[0] ?? 'bus' });
@@ -26,8 +28,9 @@ function TripForm({ scope, token, service, providers, onDone }: { scope: Scope; 
   async function submit(e: FormEvent) {
     e.preventDefault();
     setProblem('');
+    if (!day) return setProblem('Pick the date it leaves.');
     try {
-      await addTrip(scope, { ...(service ? { serviceId: service.id } : { route }), departsAt: new Date(when).toISOString(), price: Number(price) * 100, capacity: Number(capacity) }, token);
+      await addTrip(scope, { ...(service ? { serviceId: service.id } : { route }), departsAt: new Date(`${day}T${time}`).toISOString(), price: Number(price) * 100, capacity: Number(capacity) }, token);
       onDone('Trip added. It is on sale now.');
     } catch (err) {
       setProblem((err as Error).message);
@@ -48,7 +51,8 @@ function TripForm({ scope, token, service, providers, onDone }: { scope: Scope; 
             </FormField>
           </>
         )}
-        <FormField label="Leaves"><Input type="datetime-local" required value={when} onChange={(e) => setWhen(e.target.value)} /></FormField>
+        <FormField label="Leaves on"><DatePicker value={day} onChange={setDay} /></FormField>
+        <FormField label="Leaves at"><Input type="time" required value={time} onChange={(e) => setTime(e.target.value)} /></FormField>
         <FormField label="Price (NPR)"><Input required inputMode="numeric" value={price} onChange={(e) => setPrice(digits(e.target.value))} /></FormField>
         <FormField label="Seats"><Input required inputMode="numeric" value={capacity} onChange={(e) => setCapacity(digits(e.target.value))} /></FormField>
         <div className="flex gap-2 sm:col-span-3">

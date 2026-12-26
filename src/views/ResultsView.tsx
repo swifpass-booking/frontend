@@ -4,16 +4,13 @@ import { useMemo, useState } from 'react';
 import { NothingHere } from '@/components/shared/NothingHere';
 import SearchWidget from '@/components/search/SearchWidget';
 import OfferCard from '@/components/results/OfferCard';
-import MarketPanel from '@/components/results/MarketPanel';
 import { ModeIcon } from '@/components/icons';
 import { Button } from '@/components/ui/button';
 import { NativeSelect } from '@/components/ui/native-select';
-import { Skeleton } from '@/components/ui/skeleton';
 import { Card, CardContent } from '@/components/ui/card';
 import { InlineMessage } from '@/components/shared/InlineMessage';
 import { EmptyState } from '@/components/shared/EmptyState';
 import { PageContainer } from '@/components/shared/PageContainer';
-import { useOffers } from '@/hooks/useOffers';
 import { useTrip } from '@/context/TripContext';
 import { isVenueMode } from '@/lib/offers';
 import { WaitlistForm } from '@/components/results/WaitlistForm';
@@ -28,9 +25,10 @@ type SortKey = (typeof SORTS)[number]['key'];
 
 const allIn = (o: Offer) => o.price.amount + o.fees.amount; // what the traveller actually pays
 
-function Results({ criteria }: { criteria: SearchCriteria }) {
+interface Found { offers: Offer[]; error: string | null }
+
+function Results({ criteria, offers, error }: Found & { criteria: SearchCriteria }) {
   const { search, select } = useTrip();
-  const { offers, loading, error } = useOffers(criteria);
   const [sort, setSort] = useState<SortKey>('recommended');
   const [ceiling, setCeiling] = useState<number | null>(null);
 
@@ -68,7 +66,7 @@ function Results({ criteria }: { criteria: SearchCriteria }) {
             <span className="grid size-9 place-items-center rounded-lg bg-navy-950/5 text-navy-800"><ModeIcon mode={criteria.mode} className="size-[18px]" width={18} height={18} /></span>
             <div>
               <h1 className="text-xl font-medium tracking-tight text-navy-950">{route}</h1>
-              <p className="text-xs text-slate-500">{loading ? 'Searching…' : `${results.length} result${results.length === 1 ? '' : 's'}`}</p>
+              <p className="text-xs text-slate-500">{`${results.length} result${results.length === 1 ? '' : 's'}`}</p>
             </div>
           </div>
           <label className="flex items-center gap-2 text-sm text-slate-500">
@@ -111,13 +109,12 @@ function Results({ criteria }: { criteria: SearchCriteria }) {
 
           <div className="flex flex-col gap-3">
             {error && <InlineMessage tone="error">{error}</InlineMessage>}
-            {loading && <Skeleton className="h-28 bg-white shadow-card" />}
-            {!loading && !error && results.length === 0 && (
+            {!error && results.length === 0 && (
               <Card className="border-dashed"><EmptyState title="No matches for this search" className="py-10">Try a different date, route, or clear the price filter.</EmptyState></Card>
             )}
             {results.map((o) => <OfferCard key={o.offerId} offer={o} passengers={criteria.passengers || 1} onSelect={select} />)}
-            {!loading && !error && (results.length === 0 || results.some((o) => o.seatsAvailable < (criteria.passengers || 1))) && <WaitlistForm criteria={criteria} />}
-            {!loading && <MarketPanel criteria={criteria} />}
+            {!error && (results.length === 0 || results.some((o) => o.seatsAvailable < (criteria.passengers || 1))) && <WaitlistForm criteria={criteria} />}
+            {/* MarketPanel ("Prices on other sites") hidden for now: render it here to bring it back */}
           </div>
         </div>
       </PageContainer>
@@ -125,9 +122,8 @@ function Results({ criteria }: { criteria: SearchCriteria }) {
   );
 }
 
-/** No search yet (a reload, or a direct link): send the traveller back to the search form. */
-export default function ResultsView() {
-  const { criteria } = useTrip();
+/** The server reads the search from the address and runs it. No search there: send the traveller to the form. */
+export default function ResultsView({ criteria, offers, error }: Found & { criteria: SearchCriteria | null }) {
   if (!criteria) return <NothingHere title="Start a search first">Choose where you are going to see what is open.</NothingHere>;
-  return <Results criteria={criteria} />;
+  return <Results criteria={criteria} offers={offers} error={error} />;
 }

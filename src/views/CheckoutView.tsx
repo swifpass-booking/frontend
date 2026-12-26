@@ -1,5 +1,6 @@
 'use client';
 
+import { Skeleton } from '@/components/ui/skeleton';
 import { useMemo, useRef, useState } from 'react';
 import { NothingHere } from '@/components/shared/NothingHere';
 import { useRouter } from 'next/navigation';
@@ -62,8 +63,9 @@ function CardFields({ card, onChange }: { card: { number: string; expiry: string
 
 export default function CheckoutView() {
   const router = useRouter();
-  const { offer, passengers, seats, zoneId: initialZone, buyer, confirm } = useTrip();
-  const { user, token } = useAuth();
+  const { offer, passengers, seats, zoneId: initialZone, buyer, confirm, restored } = useTrip();
+  const { user, token, ready } = useAuth();
+  if (!restored || !ready) return <PageContainer width="lg"><Skeleton className="h-28" /></PageContainer>;
   if (!offer) return <NothingHere title="Nothing to check out yet">Pick a trip and it lands here, ready to pay.</NothingHere>;
   return <Checkout offer={offer} passengers={passengers} seats={seats} initialZone={initialZone} account={user} token={token} buyer={buyer} onBack={() => router.back()} onConfirm={confirm} />;
 }

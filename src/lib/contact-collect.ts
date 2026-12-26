@@ -34,6 +34,22 @@ export const startCollect = (leg: number, lang: string): { next: Collect; say: s
 const CANCEL = /^\s*(cancel|stop|never ?mind|no thanks|not now|रद्द)/i;
 const NOT_A_NAME = /^(yes|no|ok|okay|confirm|pay|checkout|continue|proceed|book it|review)$/i;
 
+const ADDRESS = /[\w.+-]+@[\w-]+(\.[\w-]+)+/;
+
+/** A typed address, or a spoken one: "Shrestha Sagar 861 at the rate gmail dot com". Checkout shows it for checking. */
+function readEmail(text: string): string | undefined {
+  const typed = text.match(ADDRESS)?.[0];
+  if (typed) return typed.toLowerCase();
+  const said = text
+    .replace(/^\s*((my )?e-?mail( address| id)? is|it is|it's|मेरो इमेल)\s+/i, '')
+    .replace(/\s*(\bat[ -]the[ -]rate( of)?\b|\bat sign\b|\bat\b|ऐट द रेट|एट द रेट|एट)\s*/i, '@')
+    .replace(/\s*(\bdot\b|डट)\s*/gi, '.')
+    .replace(/\s*\bunderscore\b\s*/gi, '_')
+    .replace(/\s*\b(dash|hyphen)\b\s*/gi, '-')
+    .replace(/\s+/g, ''); // speech puts spaces inside names and numbers
+  return said.match(ADDRESS)?.[0].toLowerCase();
+}
+
 /** One answer in. `next` null means the questions are over; `done` carries the details when they were all given. */
 export function answer(state: Collect, raw: string, lang: string): { next: Collect | null; say: string; done?: Contact } {
   const text = raw.trim().replace(/[०-९]/g, (d) => String(d.charCodeAt(0) - 0x966)).replace(/[.।!]+$/, '');
@@ -50,8 +66,7 @@ export function answer(state: Collect, raw: string, lang: string): { next: Colle
     if (!/^\+?\d{7,15}$/.test(phone)) return retry('badPhone');
     return { next: { ...state, step: 'email', contact: { ...state.contact, phone } }, say: line('email', lang) };
   }
-  const spoken = text.replace(/\s+at\s+/i, '@').replace(/\s+dot\s+/gi, '.');
-  const email = spoken.match(/[\w.+-]+@[\w-]+(\.[\w-]+)+/)?.[0].toLowerCase();
+  const email = readEmail(text);
   if (!email) return retry('badEmail');
   return { next: null, say: line('done', lang), done: { ...state.contact, email } };
 }

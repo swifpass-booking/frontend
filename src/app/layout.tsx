@@ -7,6 +7,9 @@ import './globals.css';
 const satoshi = localFont({ src: './fonts/Satoshi-Variable.woff2', variable: '--font-satoshi', weight: '300 900' });
 const devanagari = Noto_Sans_Devanagari({ subsets: ['devanagari'], variable: '--font-devanagari', weight: ['400', '500', '600', '700'] });
 
+// Every page is rendered on the server for each request.
+export const dynamic = 'force-dynamic';
+
 export const metadata: Metadata = {
   title: 'Swiftpass — Book flights, buses, rail & events',
   icons: { icon: '/logo.png' },

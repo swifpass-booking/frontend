@@ -16,6 +16,7 @@ export function RoleGate({ children }: { children: React.ReactNode }) {
     if (ready && home && !pathname.startsWith('/payment')) router.replace(home);
   }, [ready, home, pathname, router]);
 
-  if (!ready || (blocked && !pathname.startsWith('/payment'))) return <div className="min-h-screen bg-slate-50" />;
+  // Not waiting for `ready`: the server cannot know who is signed in, and waiting would render every page empty.
+  if (ready && blocked && !pathname.startsWith('/payment')) return <div className="min-h-screen bg-slate-50" />;
   return <>{children}</>;
 }

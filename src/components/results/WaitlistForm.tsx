@@ -13,7 +13,8 @@ import type { SearchCriteria } from '@/types/domain';
 /** Shown when nothing has room: one email when seats or an extra trip open on this search. */
 export function WaitlistForm({ criteria }: { criteria: SearchCriteria }) {
   const { user } = useAuth();
-  const [email, setEmail] = useState(user?.email ?? '');
+  const [typed, setEmail] = useState<string | null>(null);
+  const email = typed ?? user?.email ?? ''; // the account arrives after the server-rendered page
   const [state, setState] = useState<'idle' | 'busy' | 'done'>('idle');
   const [problem, setProblem] = useState('');
   const venue = isVenueMode(criteria.mode);
