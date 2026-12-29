@@ -45,10 +45,10 @@ export function ConsoleSidebar<K extends string>({ role, user, items, active, on
   return (
     <aside className={cn('sticky top-0 z-20 hidden h-screen shrink-0 flex-col bg-navy-950 p-3 text-white transition-[width] md:flex', collapsed ? 'w-[68px]' : 'w-60')}>
       <div className={cn('mb-6 flex items-center gap-2 pt-1', collapsed ? 'flex-col' : 'pl-2')}>
-        <img src="/logo.png" alt="" className="size-8 shrink-0 rounded-lg bg-white object-contain p-0.5" />
+        <img src="/logo.png" alt="Swiftpass" className="size-8 shrink-0 rounded-lg bg-white object-contain p-0.5" />
         {!collapsed && (
           <span className="min-w-0 flex-1 truncate text-lg font-extrabold tracking-tight">
-            Swiftpass <span className="block text-xs font-semibold text-brand-amber">{role}</span>
+            <span className="block text-xs font-semibold text-brand-amber">{role}</span>
           </span>
         )}
         <button onClick={toggle} aria-expanded={!collapsed} aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'} title={collapsed ? 'Expand sidebar' : 'Collapse sidebar'} className={cn('rounded-lg p-2', IDLE)}>
